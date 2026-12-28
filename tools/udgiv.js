@@ -2,7 +2,7 @@
 //   node tools/udgiv.js "Hvad er ændret"
 // Kun filerne på listen her kommer med. Mappen Music bliver altid på computeren.
 const fs = require('fs'), path = require('path'), crypto = require('crypto'), { execFileSync } = require('child_process');
-const REPO = 'p-runners-stories', SEND = ['index.html', 'README.md', '.gitignore', 'assets', 'css', 'js', 'tools'];
+const REPO = 'p-runners-stories', SEND = ['index.html', 'manifest.json', 'README.md', '.gitignore', 'assets', 'css', 'js', 'tools'];
 const root = path.join(__dirname, '..'), message = process.argv[2] || 'Opdater spillet';
 const local = path.join(process.env.ProgramFiles || '', 'GitHub CLI', 'gh.exe'), exe = fs.existsSync(local) ? local : 'gh';
 const gh = (args, body) => execFileSync(exe, args, { input: body && JSON.stringify(body), encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['pipe', 'pipe', 'pipe'] });

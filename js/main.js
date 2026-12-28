@@ -144,25 +144,26 @@ function updatePlay() {
 
 // ---------- Menuer: mus, tastatur og controller ----------
 const MENUS = {
-  title: { x: 30, y: 111, k: 1.5, get step() { return readSave() ? 14.9 : 16.6; }, get items() {
+  title: { x: 30, y: 111, k: 1.5, get step() { return readSave() ? 14.9 : 16.6; }, t: { x: 24, y: 112, step: 26, cols: 2, dx: 100 }, get items() {
     return [...(readSave() ? [['Fortsæt', continueGame], ['Nyt spil', () => go('select')]] : [['Start spillet', () => go('select')]]),
-      ['Figurer', () => go('chars')], ['Styring', () => { showPad(G.pad.on ? 1 : 0); back = 'title'; go('controls'); }], ['Indstillinger', () => openSettings('title')], ['Rulletekster', () => go('roll')], ['Om spillet', () => go('credits')]];
+      ['Figurer', () => go('chars')], ['Styring', () => { showPad(G.touch.on ? 3 : G.pad.on ? 1 : 0); back = 'title'; go('controls'); }], ['Indstillinger', () => openSettings('title')], ['Rulletekster', () => go('roll')], ['Om spillet', () => go('credits')]];
   } },
   credits: { x: 192, y: 188, mid: true, items: [['Tilbage', () => go('title')]], esc: () => go('title') },
-  chars: { x: 22, y: 42, k: 1.3, items: [...BIOS.map(([id]) => [LOOKS[id].name, () => {}]), ['Tilbage', () => go('title')]], esc: () => go('title') },
-  settings: { x: 100, y: 70, get items() { return [['Musik', 'music'], ['Effekter', 'sfx'], ['Vibration', 'rumble'], ...(canFull() ? [['Fuld skærm: ' + (document.fullscreenElement ? 'til' : 'fra'), toggleFull]] : []), ['Tilbage', () => go(back)]]; }, esc: () => go(back) },
-  controls: { x: 192, y: 184, mid: true, items: [['Tilbage', () => go(back)], ['Vis controller', () => showPad((padPage + 1) % 3)]], esc: () => go(back) },
-  pause: { x: 192, y: 84, mid: true, items: [['Fortsæt', () => go('play')], ['Indstillinger', () => openSettings('pause')], ['Nævekamp', () => { showPad(2); back = 'pause'; go('controls'); }], ['Prøv igen fra checkpoint', () => startLevel(checkpoint)], ['Til forsiden', () => go('title')]], esc: () => go('play') },
-  over: { x: 192, y: 110, mid: true, items: [['Prøv igen', () => startLevel(checkpoint)], ['Til forsiden', () => go('title')]], esc: () => go('title') },
+  chars: { x: 22, y: 42, k: 1.3, t: { y: 36, step: 21.5 }, items: [...BIOS.map(([id]) => [LOOKS[id].name, () => {}]), ['Tilbage', () => go('title')]], esc: () => go('title') },
+  settings: { x: 100, y: 70, t: { y: 62, step: 23 }, get items() { return [['Musik', 'music'], ['Effekter', 'sfx'], ['Vibration', 'rumble'], ...(canFull() ? [['Fuld skærm: ' + (document.fullscreenElement ? 'til' : 'fra'), toggleFull]] : []), ['Tilbage', () => go(back)]]; }, esc: () => go(back) },
+  controls: { x: 192, y: 184, mid: true, t: { x: 122, y: 194, cols: 2, dx: 140 }, items: [['Tilbage', () => go(back)], ['Vis controller', () => showPad(G.touch.on ? (padPage === 3 ? 2 : 3) : (padPage + 1) % 3)]], esc: () => go(back) },
+  pause: { x: 192, y: 84, mid: true, t: { y: 76, step: 27 }, items: [['Fortsæt', () => go('play')], ['Indstillinger', () => openSettings('pause')], ['Nævekamp', () => { showPad(2); back = 'pause'; go('controls'); }], ['Prøv igen fra checkpoint', () => startLevel(checkpoint)], ['Til forsiden', () => go('title')]], esc: () => go('play') },
+  over: { x: 192, y: 110, mid: true, t: { y: 116, step: 34 }, items: [['Prøv igen', () => startLevel(checkpoint)], ['Til forsiden', () => go('title')]], esc: () => go('title') },
   win: { x: 192, y: 146, mid: true, items: [['Videre', () => story('efter', () => go('roll'))]], esc: () => story('efter', () => go('roll')) },
 };
-let padPage = 0; // 0: tastatur, 1: controller, 2: nævekampen
-const showPad = v => { padPage = v; MENUS.controls.items[1][0] = ['Vis controller', 'Vis nævekamp', 'Vis tastatur og mus'][v]; };
+let padPage = 0; // 0: tastatur, 1: controller, 2: nævekampen, 3: mobil
+const showPad = v => { padPage = v; MENUS.controls.items[1][0] = G.touch.on ? ['', '', 'Vis styring', 'Vis nævekamp'][v] : ['Vis controller', 'Vis nævekamp', 'Vis tastatur og mus'][v]; };
 const openSettings = from => { back = from; go('settings'); };
 const BAR = { x: 170, w: 110 };
-const rowAt = (M, i) => {
-  const w = M.items.map(([s]) => G.textW(s, M.k || 1.5));
-  return { x: M.mid ? M.x - w[i] / 2 : M.x, y: M.y + i * (M.step || 17), w: typeof M.items[i][1] === 'string' ? 200 : w[i] };
+const rowAt = (M, i) => { // t: pladser på mobil, hvor der skal være luft til fingrene
+  const v = n => (G.touch.on && M.t && M.t[n] !== undefined ? M.t[n] : M[n]), w = G.textW(M.items[i][0], M.k || 1.5), cols = v('cols') || 1, step = v('step') || 17;
+  const x = v('x') + (i % cols) * (v('dx') || 0), y = v('y') + (i / cols | 0) * step;
+  return { x: M.mid ? x - w / 2 : x, y, w: typeof M.items[i][1] === 'string' ? 200 : w, pad: G.touch.on ? 14 : 10, y0: G.touch.on ? y + 4 - Math.max(step, 24) / 2 : y - 4, y1: G.touch.on ? y + 4 + Math.max(step, 24) / 2 : y + 12 };
 };
 function updateMenu(M) {
   const P = G.pressed, m = G.mouse, n = M.items.length;
@@ -171,14 +172,14 @@ function updateMenu(M) {
   if (P.up) sel = (sel + n - 1) % n;
   if (P.down) sel = (sel + 1) % n;
   let over = -1;
-  M.items.forEach((_, i) => { const r = rowAt(M, i); if (m.x > r.x - 10 && m.x < r.x + r.w + 10 && m.y > r.y - 4 && m.y < r.y + 12) over = i; });
+  M.items.forEach((_, i) => { const r = rowAt(M, i); if (m.x > r.x - r.pad && m.x < r.x + r.w + r.pad && m.y > r.y0 && m.y < r.y1) over = i; });
   if (over >= 0 && (m.moved || m.click)) sel = over;
   if (sel !== old) G.audio.play('select');
   const [, act] = M.items[sel];
   if (typeof act === 'string') {
     const dx = (P.right ? 1 : 0) - (P.left ? 1 : 0);
     if (dx) { G.audio.set(act, G.settings[act] + dx); G.audio.play('select'); if (act === 'rumble') G.rumble(250, 1); }
-    else if (over === sel && (m.click || G.held.special) && m.x > BAR.x - 6) {
+    else if (over === sel && (m.click || G.held.special || m.drag) && m.x > BAR.x - 6) {
       const v = Math.round((m.x - BAR.x) / BAR.w * 10);
       if (clamp(v, 0, 10) !== G.settings[act]) { G.audio.set(act, v); G.audio.play('select'); }
     }
@@ -187,6 +188,7 @@ function updateMenu(M) {
 function drawMenu(c, M) {
   M.items.forEach(([s, act], i) => {
     const r = rowAt(M, i), on = i === sel;
+    if (G.touch.on && !on && typeof act !== 'string') poly(c, '#0b0a1299', [[r.x - 9, r.y - 5], [r.x + r.w + 9, r.y - 5], [r.x + r.w + 5, r.y + 13], [r.x - 13, r.y + 13]]);
     if (on) poly(c, '#d8343f', [[r.x - 9, r.y - 3.4], [r.x + (typeof act === 'string' ? 64 : r.w) + 9, r.y - 3.4], [r.x + (typeof act === 'string' ? 64 : r.w) + 5, r.y + 11.4], [r.x - 13, r.y + 11.4]]);
     G.text(c, s, r.x, r.y, on ? '#fff' : '#d5d9ea', M.k || 1.5);
     if (typeof act !== 'string') return;
@@ -211,7 +213,7 @@ function updateSelect() {
 
 function update() {
   if (G.player) G.remember();
-  G.pollPad();
+  G.pollPad(); G.pollTouch();
   sceneT++;
   // Menu-knappen på controlleren: pause under spillet, ellers start
   if (G.pressed.duck && (G.cut || scene !== 'play')) G.pressed.roll = true; // B er også tilbage
@@ -276,7 +278,7 @@ function bar(c, x, y, w, h, v, col) {
 }
 
 // Nævekampens knapper: 1-4 er de fire slag og spark
-const fightBtn = b => (G.pad.on ? { 1: 'X', 2: 'Y', 3: 'A', 4: 'B' } : { 1: 'U', 2: 'I', 3: 'J', 4: 'K' })[b];
+const fightBtn = b => (G.touch.on ? { 1: '1', 2: '2', 3: '3', 4: '4' } : G.pad.on ? { 1: 'X', 2: 'Y', 3: 'A', 4: 'B' } : { 1: 'U', 2: 'I', 3: 'J', 4: 'K' })[b];
 function drawCombo(c, s, x, y) { // tegner fx 'f2' som pil og knap. align fra venstre, returnerer x bagefter
   for (const ch of s) {
     if (ch === '+') { G.text(c, ch, x, y, '#ffd36b', 1.05); x += 8; }
@@ -300,7 +302,7 @@ function drawFightHud(c, p) {
   life(36, v, p.wasHp, false, v < 0.3 ? '#ff4a4a' : '#5fc95a');
   G.portrait(c, h.id, 7, 8, 24); G.text(c, p.look.name, 36, 3.4, p.look.color, 0.95);
   bar(c, 36, 26, 92, 3, p.spark / 100, full && G.time % 20 < 10 ? '#fff' : '#ffd36b');
-  if (full) { if (G.pad.on) G.btn(c, 'RT', 133, 24.6); G.text(c, (G.pad.on ? '' : 'Q: ') + 'Næveregn', G.pad.on ? 151 : 133, 24.6, '#ffd36b', 0.95); }
+  if (full) { if (G.pad.on) G.btn(c, 'RT', 133, 24.6); G.text(c, (G.pad.on || G.touch.on ? '' : 'Q: ') + 'Næveregn', G.pad.on ? 151 : 133, 24.6, '#ffd36b', 0.95); }
   if (foe) { life(G.W - 36 - W, e, foe.wasHp, true, '#d8343f'); G.portrait(c, foe.id, G.W - 31, 8, 24); G.text(c, foe.look.name, G.W - 36, 3.4, foe.look.color, 0.95, 1); }
   G.text(c, 'VS', G.W / 2, 13, '#fff', 1.2, 0.5);
   if (p.combo > 1) { G.text(c, p.combo, 14, 50, p.look.color, 3.2); G.text(c, 'slag i træk', 15, 73, '#fff', 1); }
@@ -312,13 +314,13 @@ function drawFightHud(c, p) {
   } else if (foe.talking) { // styringen vises, mens de taler
     box(c, '#0b0a12d0', 74, 38, 236, 62);
     [['1', 'Venstre slag'], ['2', 'Højre slag'], ['3', 'Venstre spark'], ['4', 'Højre spark']].forEach(([b, s], i) => { const x = 84 + (i % 2) * 116, y = 45 + (i / 2 | 0) * 13; G.text(c, s, drawCombo(c, b, x, y) + 1, y, '#fff', 1); });
-    G.text(c, G.pad.on ? 'LT eller væk fra ham: parer' : 'Shift eller væk fra ham: parer', 84, 73, '#ffd36b', 0.95);
-    G.text(c, G.pad.on ? 'RB: rul    Stick op: hop    Stick ned: duk' : 'Mellemrum: rul    W: hop    S: duk    Mus: slå og spark', 84, 85, '#ffd36b', 0.95);
+    G.text(c, G.touch.on ? 'Parer, eller hold væk fra ham' : G.pad.on ? 'LT eller væk fra ham: parer' : 'Shift eller væk fra ham: parer', 84, 73, '#ffd36b', 0.95);
+    G.text(c, G.touch.on ? 'Joystick op: hop    Joystick ned: duk' : G.pad.on ? 'RB: rul    Stick op: hop    Stick ned: duk' : 'Mellemrum: rul    W: hop    S: duk    Mus: slå og spark', 84, 85, '#ffd36b', 0.95);
   } else {
     if (fightT < 60) G.text(c, 'Kæmp!', G.W / 2, 66, '#fff', 5 * (1 + 0.5 * Math.max(0, 1 - fightT / 9)), 0.5, '#c9281e');
     const list = COMBOS[(fightT / 420 | 0) % COMBOS.length], w = G.textW(list[1], 0.95); // et nyt trick ad gangen
-    const x = G.W / 2 - w / 2 - 30, x2 = drawCombo(c, list[0], x, G.H - 13);
-    G.text(c, list[1], x2 + 4, G.H - 13, '#fff', 0.95);
+    const x = G.W / 2 - w / 2 - 30, y = G.touch.on ? 38 : G.H - 13, x2 = drawCombo(c, list[0], x, y); // på mobil sidder knapperne nederst
+    G.text(c, list[1], x2 + 4, y, '#fff', 0.95);
   }
 }
 function drawHud(c) {
@@ -328,7 +330,7 @@ function drawHud(c) {
   G.text(c, p.look.name, 38, 7, p.look.color, 1);
   bar(c, 38, 16, 92, 6, p.hp / h.hp, p.hp < h.hp * 0.3 ? '#ff4a4a' : '#5fc95a');
   bar(c, 38, 25.5, 92, 3, p.spark / 100, full && G.time % 20 < 10 ? '#fff' : '#ffd36b');
-  if (full) { if (G.pad.on) G.btn(c, 'Y', 136, 22); G.text(c, (G.pad.on ? '' : 'Q: ') + h.special, G.pad.on ? 149 : 136, 23, '#ffd36b', 1); }
+  if (full) { if (G.pad.on) G.btn(c, 'Y', 136, 22); G.text(c, (G.pad.on || G.touch.on ? '' : 'Q: ') + h.special, G.pad.on ? 149 : 136, 23, '#ffd36b', 1); }
   const g = h.gun, step = Math.min(4, 92 / g.mag);
   for (let i = 0; i < g.mag; i++) box(c, i < p.ammo ? '#ffd36b' : '#343748', 38 + i * step, 31.5, step * 0.55, 4);
   if (p.reload) G.text(c, 'Lader', 136, 31, '#c5cce0', 0.8);
@@ -346,12 +348,12 @@ function drawHud(c) {
 }
 function drawTalk(c) { // replikker under spillet
   if (radio) {
-    const L = LOOKS[radio.who], lines = G.wrap(G.keyText(radio.s), 262, 1), bh = 34, y = G.H - bh - 6;
+    const T = G.touch.on, z = T ? 1.15 : 1, L = LOOKS[radio.who], lines = G.wrap(G.keyText(radio.s), 262, z), bh = T ? Math.max(34, 19 + lines.length * 10.4) : 34, y = T ? 42 : G.H - bh - 6; // på mobil sidder knapperne nederst
     c.globalAlpha = 0.92; box(c, INK, 34, y, 316, bh); c.globalAlpha = 1; box(c, L.color, 34, y, 2, bh);
     G.portrait(c, radio.who, 41, y + 4, 26);
     G.text(c, L.name, 74, y + 5, L.color, 0.95, 0, null);
     let left = radio.t * 1.4;
-    lines.forEach((l, i) => { if (left > 0) G.text(c, l.slice(0, left), 74, y + 14.5 + i * 9, '#fff', 1, 0, null); left -= l.length; });
+    lines.forEach((l, i) => { if (left > 0) G.text(c, l.slice(0, left), 74, y + 14.5 + i * 9 * z, '#fff', z, 0, null); left -= l.length; });
   }
 }
 
@@ -419,7 +421,7 @@ function drawTitle(c) {
   c.restore();
   drawMenu(c, MENUS.title);
   const s = sel === 0 && readSave();
-  if (s) G.text(c, LOOKS[s.who].name + ', del ' + (s.lv + 1), 30 + G.textW('Fortsæt', 1.5) + 15, 113, '#ffd36b', 0.95);
+  if (s) G.text(c, LOOKS[s.who].name + ', del ' + (s.lv + 1), G.touch.on ? 24 : 30 + G.textW('Fortsæt', 1.5) + 15, G.touch.on ? 126 : 113, '#ffd36b', G.touch.on ? 0.8 : 0.95);
   if (fromIntro) { const k = 1 - sceneT / 26; if (k > 0) { c.globalAlpha = k; box(c, INK, 0, 0, G.W, G.H); c.globalAlpha = 1; } else fromIntro = false; }
   if (G.pad.on && !G.audio.running) G.text(c, 'Ingen lyd? Klik én gang med musen', G.W / 2, 206, '#ffd36b', 0.9, 0.5);
 }
@@ -440,7 +442,7 @@ const ROLL_H = ROLLTEXT.reduce((s, q) => s + rollH(q), 0), ROLL_END = G.H + ROLL
 function updateRoll() {
   const P = G.pressed, H = G.held;
   if (sceneT === 1) { rollY = 0; G.audio.music('pablo'); }
-  rollY += H.jump || H.special ? 2.6 : 0.42;
+  rollY += H.jump || H.special || G.mouse.drag ? 2.6 : 0.42;
   if (P.pause || P.roll || rollY > ROLL_END + 150 || (rollY >= ROLL_END && (P.start || P.jump || G.mouse.click))) { G.audio.play('select'); go('title'); }
 }
 function drawRoll(c) {
@@ -501,9 +503,10 @@ function drawSelect(c) {
     G.text(c, h.tag, r.x + 7, r.y + 115, '#a9afc4', 0.85);
     G.wrap(h.blurb, r.w - 12, 0.85).forEach((l, k) => G.text(c, l, r.x + 7, r.y + 125 + k * 7.6, on ? '#fff' : '#7a7f94', 0.85));
     if (G.pad.on) G.btn(c, 'Y', r.x + 7, r.y + 145.5);
-    G.text(c, (G.pad.on ? '' : 'Q: ') + h.special, r.x + (G.pad.on ? 20 : 7), r.y + 147, on ? '#ffd36b' : '#7a7f94', 0.85);
+    G.text(c, (G.pad.on || G.touch.on ? '' : 'Q: ') + h.special, r.x + (G.pad.on ? 20 : 7), r.y + 147, on ? '#ffd36b' : '#7a7f94', 0.85);
   });
   if (G.pad.on) G.hints(c, [['A', pick ? 'Start uden historie' : 'Start med historie'], ['B', 'Tilbage']], G.W / 2, 197, 0.5);
+  else if (G.touch.on) G.text(c, 'Tryk på en figur for at starte', G.W / 2, 197, '#fff', 1.1, 0.5);
   else G.text(c, pick ? 'Klik eller Enter: start uden historie' : 'Klik eller Enter: start med historie', G.W / 2, 197, '#fff', 1.1, 0.5);
 }
 
@@ -518,18 +521,23 @@ const PAD_CONTROLS = [
   [['B'], 'Duk dig og snig. B igen: rejs dig'], [['LT', { t: '+' }, 'RT'], 'Sigt og skyd. Våbnet finder selv målet'], [['RT', { t: 'eller' }, 'RB'], 'Slå. Bagfra på en vagt: slå ham ud'],
   [['LS', { t: 'op / ned +' }, 'RT'], 'Spark op / fejespark'], [['L3', { t: '+' }, 'RT'], 'Springende slag'], [['X'], 'Lad pistolen'], [['Y'], 'Special, når den gule måler er fuld'],
 ];
+const TOUCH_CONTROLS = [
+  ['Venstre tommel', 'Løb. Træk kun lidt for at gå'], ['Træk langt', 'Sprint'], ['Hop', 'Hop, og hop igen for en salto'], ['Skyd', 'Hold nede. Våbnet sigter selv'], ['Slå', 'Slå. Bagfra på en vagt: slå ham ud'],
+  ['Duk', 'Duk dig og snig. Igen: rejs dig'], ['Duk i løb', 'Rul under skud'], ['Op + slå', 'Spark op'], ['Special', 'Lyser, når den gule måler er fuld'],
+];
 function drawControls(c) {
   G.cover(c, 'bg-plaene', 0, 0, G.W, G.H);
   shade(c, 0.74);
   G.text(c, padPage === 2 ? 'Nævekamp' : 'Styring', G.W / 2, 12, '#fff', 2.2, 0.5);
   if (padPage === 2) {
     [['1', 'Venstre slag'], ['2', 'Højre slag'], ['3', 'Venstre spark'], ['4', 'Højre spark']].forEach(([b, s], i) => G.text(c, s, drawCombo(c, b, 24, 38 + i * 12) + 2, 38 + i * 12, '#fff', 1.05));
-    (G.pad.on ? [['LT', 'Parer. Eller hold væk fra ham'], ['RB', 'Rul'], ['RT', 'Næveregn, når måleren er fuld'], ['LS', 'Op: hop. Ned: duk. To hurtige: spring']]
+    (G.touch.on ? [['Parer', 'Eller hold væk fra ham'], ['Rul', 'Kom uden om et angreb'], ['Næveregn', 'Når måleren er fuld'], ['Joystick', 'Op: hop. Ned: duk. To hurtige: spring']] : G.pad.on ? [['LT', 'Parer. Eller hold væk fra ham'], ['RB', 'Rul'], ['RT', 'Næveregn, når måleren er fuld'], ['LS', 'Op: hop. Ned: duk. To hurtige: spring']]
       : [['Shift', 'Parer. Eller hold væk fra ham'], ['Mellemrum', 'Rul'], ['Q', 'Næveregn, når måleren er fuld'], ['W / S', 'Hop / duk'], ['Mus', 'Højre slår, venstre sparker']])
       .forEach(([b, s], i) => { G.btn(c, b, 24, 92 + i * 12); G.text(c, s, 24 + G.btnW(b) + 5, 92 + i * 12, '#fff', 0.92); });
     G.text(c, 'Parer i sidste øjeblik: perfekt parade', 24, 156, '#ffd36b', 0.92);
     COMBOS.forEach(([s, t], i) => G.text(c, t, Math.max(262, drawCombo(c, s, 206, 38 + i * 12) + 4), 38 + i * 12, '#fff', 0.92));
-  } else if (padPage) PAD_CONTROLS.forEach(([keys, b], i) => {
+  } else if (padPage === 3) TOUCH_CONTROLS.forEach(([a, b], i) => { G.text(c, a, 150, 38 + i * 16, '#ffd36b', 1.25, 1); G.text(c, b, 162, 38 + i * 16, '#fff', 1.15); });
+  else if (padPage) PAD_CONTROLS.forEach(([keys, b], i) => {
     const y = 32 + i * 11.4, w = k => k.t ? G.textW(k.t, 1.05) : G.btnW(k);
     let x = 178 - keys.reduce((s, k) => s + w(k) + 4, -4);
     for (const k of keys) { if (k.t) G.text(c, k.t, x, y, '#ffd36b', 1.05); else G.btn(c, k, x, y); x += w(k) + 4; }
@@ -559,7 +567,7 @@ function drawScreen() {
     G.cover(c, 'cover', 0, 0, G.W, G.H);
     shade(c, 0.78);
     G.text(c, 'Indstillinger', G.W / 2, 34, '#fff', 2.6, 0.5);
-    G.text(c, G.pad.on ? 'Skru op og ned med venstre stick' : 'Klik på bjælken, eller brug A og D', G.W / 2, 164, '#a9afc4', 1, 0.5);
+    G.text(c, G.touch.on ? 'Træk i bjælken' : G.pad.on ? 'Skru op og ned med venstre stick' : 'Klik på bjælken, eller brug A og D', G.W / 2, 164, '#a9afc4', 1, 0.5);
     return drawMenu(c, MENUS.settings);
   }
   drawPlay(c);
@@ -576,11 +584,13 @@ function drawScreen() {
 }
 
 function resize() {
-  const cv = screen_.canvas, k = Math.min(innerWidth / G.W, innerHeight / G.H);
+  G.layout();
+  const cv = screen_.canvas, { k } = G.view;
   cv.style.width = G.W * k + 'px';
   cv.style.height = G.H * k + 'px';
 }
 addEventListener('resize', resize);
+addEventListener('orientationchange', () => setTimeout(resize, 250));
 resize();
 addEventListener('gamepaddisconnected', e => { if (G.pad.on && G.pad.dev && e.gamepad.index === G.pad.dev.index && scene === 'play' && !G.cut) go('pause'); });
 document.addEventListener('visibilitychange', () => { if (document.hidden && scene === 'play' && !G.cut) go('pause'); });

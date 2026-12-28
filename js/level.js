@@ -24,7 +24,7 @@ const LEVELS = [
     radio: [                                                 // x, figur, replik
       [4, 'martin', 'Kan du høre mig, Anders? Gå med {move}, og sprint med {sprint}. Hop med {jump}, og hop igen for en salto.'],
       [13.5, 'martin', 'Vagt forude, og han kigger væk. {crouch}, snig dig helt hen til ham, og tag ham med {hit}.'],
-      [21, 'martin', 'Dukker du dig i en busk, kan de ikke se dig. Ellers sigter du med {aim} og skyder med {shoot}.'],
+      [21, 'martin', 'Dukker du dig i en busk, kan de ikke se dig. Ellers {aimshoot}.'],
       [34, 'martin', 'Skytte på taget! {roll} ruller dig under skuddet, også når du er dukket.'],
       [60, 'martin', 'Når den gule måler er fuld, trykker du {super}. Så kortslutter jeg deres chips.'],
       [104, 'martin', 'Så skal du bare gennem gården. Der er flere vagter, så brug taget og platformene.'],

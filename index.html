@@ -2,34 +2,29 @@
 <html lang="da">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0a12">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="P-Runners">
+  <link rel="apple-touch-icon" href="assets/ikon-192.png">
   <meta name="robots" content="noindex">
   <title>P-Runners Stories</title>
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <main id="stage">
-    <canvas id="game" width="1536" height="864" aria-label="P-Runners Stories, et 2D-actionspil"></canvas>
-  </main>
-  <div id="touch" aria-hidden="true">
-    <div class="pad">
-      <button data-act="left">◀</button>
-      <button data-act="up">▲</button>
-      <button data-act="down">▼</button>
-      <button data-act="right">▶</button>
-    </div>
-    <div class="pad">
-      <button data-act="super">SPECIAL</button>
-      <button data-act="sneak">DUK</button>
-      <button data-act="special">SKYD</button>
-      <button data-act="attack">SLÅ</button>
-      <button data-act="jump">HOP</button>
-    </div>
+  <div id="app">
+    <main id="stage">
+      <canvas id="game" width="1536" height="864" aria-label="P-Runners Stories, et 2D-actionspil"></canvas>
+    </main>
+    <div id="touch" aria-hidden="true"></div>
   </div>
   <!-- Almindelige scripts (ikke modules), så spillet også virker ved dobbeltklik på filen -->
   <script src="js/core.js"></script>
   <script src="js/audio.js"></script>
+  <script src="js/touch.js"></script>
   <script src="js/looks.js"></script>
   <script src="js/art.js"></script>
   <script src="js/anim.js"></script>

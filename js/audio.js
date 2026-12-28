@@ -58,11 +58,14 @@ G.audio = (() => {
     const gain = pow.map((_, i) => { const near = pow.slice(Math.max(0, i - 3), i + 4); return Math.min(4, (LEVEL / Math.sqrt(near.reduce((a, x) => a + x) / near.length + 1e-9)) ** EVEN); });
     for (const d of chs) for (let i = 0; i < d.length; i++) { const x = Math.max(0, i / n - 0.5), k = x | 0; d[i] *= lerp(gain[k], gain[Math.min(gain.length - 1, k + 1)], x - k); }
   }
-  const decode = () => { for (const name of Object.keys(data)) unpack(name); };
+  const busy = new Set(), small = matchMedia('(pointer: coarse)').matches; // telefoner har kun det nummer pakket ud, der spiller
+  const decode = () => { if (!small) for (const name of Object.keys(data)) unpack(name); };
   const unpack = name => {
-    if (!ac) return;
-    const bytes = Uint8Array.from(atob(data[name]), ch => ch.charCodeAt(0));
-    delete data[name];
+    if (!ac || !data[name] || busy.has(name)) return;
+    busy.add(name);
+    const raw = atob(data[name]), bytes = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
+    if (!small) delete data[name];
     ac.decodeAudioData(bytes.buffer, b => {
       if (name === 'main') level(b);
       // Slutningen af hvert loop glider over i begyndelsen, så skiftet ikke høres
@@ -73,14 +76,15 @@ G.audio = (() => {
           for (let i = 0; i < n; i++) d[e + i] = d[e + i] * Math.cos(i / n * Math.PI / 2) + d[s + i] * Math.sin(i / n * Math.PI / 2);
         }
       }
-      tunes[name] = b;
+      if (small) for (const k of Object.keys(tunes)) delete tunes[k];
+      tunes[name] = b; busy.delete(name);
     }, () => {});
   };
 
   setInterval(() => {
     if (!ac || ac.state !== 'running' || want === track) return;
     const t = ac.currentTime, part = PARTS[want], tune = part && tunes[part.tune || 'mission'], same = part && PARTS[track] === part;
-    if (part && !tune) return; // nummeret er ikke hentet endnu
+    if (part && !tune) return unpack(part.tune || 'mission'); // nummeret er ikke hentet eller pakket ud endnu
     track = want;
     if (same) return;
     if (playing) { playing.g.gain.setTargetAtTime(0, t, 0.25); playing.s.stop(t + 1.5); playing = null; }
@@ -138,9 +142,10 @@ G.audio = (() => {
         const d = noise.getChannelData(0);
         for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       }
-      if (ac.state === 'suspended') ac.resume();
+      if (ac.state !== 'running') ac.resume();
       decode();
     },
+    sleep(v) { if (ac) v ? ac.suspend() : ac.resume(); },
     fetched: name => fetched.has(name),
     theme(b64, name) { fetched.add(name); data[name] = b64; decode(); },
     get state() { return { ready: Object.keys(tunes), track }; },

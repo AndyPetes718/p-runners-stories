@@ -7,8 +7,8 @@ SCENES.aabning.forEach(q => G.load(q.img));
 
 // Hvor meget der er hentet (0-1): menuens billeder, åbningsscenen og Main Theme
 const loadedPart = () => {
-  const need = [...new Set(['cover', 'figurer', 'bg-plaene', 'bg-gaard', 'bg-gang', 'bg-scene', ...SCENES.aabning.map(q => q.img)])];
-  const music = G.audio.fetched('main') || document.readyState === 'complete';
+  const need = [...new Set(['cover', 'figurer', 'bg-plaene', 'bg-gaard', 'bg-gang', 'bg-scene', ...SCENES.aabning.slice(0, G.touch.on ? 12 : 99).map(q => q.img)])]; // på mobil hentes resten, mens man spiller
+  const music = G.touch.on || G.audio.fetched('main') || document.readyState === 'complete';
   return (need.filter(n => G.img[n].complete).length + (music ? 4 : 0)) / (need.length + 4);
 };
 
@@ -60,7 +60,7 @@ function drawBoot(c) {
   if (!done) return G.text(c, 'Indlæser ' + Math.round(shown * 100) + '%', G.W / 2, 172, '#a9afc4', 1.1, 0.5);
   c.globalAlpha = 0.65 + 0.35 * Math.sin(sceneT * 0.08);
   if (G.pad.on) G.hints(c, [['A', 'Start']], G.W / 2, 172, 0.5);
-  else G.text(c, matchMedia('(pointer: coarse)').matches ? 'Tryk på skærmen for at starte' : 'Klik eller tryk på en tast for at starte', G.W / 2, 172, '#fff', 1.2, 0.5);
+  else G.text(c, G.touch.on ? 'Tryk på skærmen for at starte' : 'Klik eller tryk på en tast for at starte', G.W / 2, 172, '#fff', 1.2, 0.5);
   c.globalAlpha = 1;
 }
 

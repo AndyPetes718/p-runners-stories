@@ -31,6 +31,21 @@ Ingen installation: dobbeltklik på `index.html`.
 PlayStation-controllere virker også. Knapperne sidder samme sted: kryds = A, cirkel = B, firkant = X, trekant = Y.
 Tryk på en knap, så skifter spillet selv til controller. Brug Chrome eller Edge for bedst understøttelse.
 
+### Mobil og tablet
+
+Åbn spillets link på telefonen. Knapperne kommer frem af sig selv, og spillet ligger altid på tværs, også når rotationen er låst.
+
+| Handling | Sådan |
+| --- | --- |
+| Løb, gå, sprint | Venstre tommel er et joystick. Træk lidt for at gå og langt for at sprinte |
+| Hop, slå, special | Hop, Slå og Special (lyser, når måleren er fuld) |
+| Skyd | Hold Skyd nede. Våbnet sigter selv |
+| Duk dig, rul | Duk. Mens du løber, bliver knappen til Rul |
+| Nævekampen | Knapperne skifter til 1-4 (slag og spark), Parer, Rul og Næveregn. Joystick op og ned er hop og duk |
+| Cutscenes | Tryk for næste billede, eller Spring over |
+
+På Android går spillet i fuld skærm ved første tryk. På iPhone fylder det hele skærmen, hvis du vælger **Del > Føj til hjemmeskærm** i Safari og åbner det derfra.
+
 ### Nævekampen mod Pablo
 
 | Handling | Tastatur og mus | Xbox-controller |
@@ -67,6 +82,7 @@ Anders spilles med historie. Bob og Pablo spiller de samme baner uden cutscenes.
 | `js/anim.js` | **Bevægelser: løb, slag, spark, hop og fald** |
 | `js/start.js`, `js/logo.js` | Opstarten med logoet, gemt spil og fuld skærm. Logoet er lavet ud fra jeres svg-filer |
 | `js/main.js`, `js/core.js` | Menuer, HUD, kamera, input og kollision |
+| `js/touch.js`, `css/style.css` | **Knapper og skærm på mobil** |
 | `tools/` | Lokal server og testbot til udvikling |
 
 ## Læg en ny version på GitHub

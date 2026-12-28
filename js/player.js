@@ -194,7 +194,7 @@ function padAim(p) {
 }
 const shoulder = p => p.y - (p.crouch ? 17 : 26);
 function aimAngle(p) {
-  if (G.pad.on) return padAim(p);
+  if (G.pad.on || G.touch.on) return padAim(p); // på mobil finder våbnet selv målet
   if (!G.mouse.on) return G.held.up ? -0.8 : 0;
   const dx = G.mouse.x / G.Z + G.cam.x - p.x, dy = G.mouse.y / G.Z + G.cam.y - shoulder(p);
   if (Math.abs(dx) > 4) p.dir = Math.sign(dx);
@@ -324,7 +324,7 @@ G.updatePlayer = p => {
 
   const act = () => {
     if (P.super && p.spark >= 100) { p.spark = 0; p.spin = 0; setState(p, 'super'); return; }
-    if ((p.rollB || (P.down && ix && !G.pad.on && !G.fists)) && p.ground && !p.dodgeCd) { // løb + S, eller B på controlleren
+    if ((p.rollB || (P.down && ix && !G.pad.on && !G.touch.on && !G.fists)) && p.ground && !p.dodgeCd) { // løb + S, eller B på controlleren
       p.rollB = 0; p.rollStay = p.crouch && p.stay; p.rollFast = p.sprint; p.stay = false;
       p.dodgeCd = 36; p.inv = Math.max(p.inv, 24);
       p.dir = ix || p.dir; p.spin = 0;
@@ -424,7 +424,7 @@ G.updatePlayer = p => {
   p.hidden = p.crouch && !p.aimT && G.level.bushes.some(b => p.x > b.x && p.x < b.x + b.w);
 
   if (control) {
-    p.vx = lerp(p.vx, ix * h.speed * (p.crouch ? 0.5 : p.block ? 0.3 : p.sprint ? SPRINT : G.pad.on && (G.pad.slow || K.aim) ? 0.5 : foe ? 0.85 : 1), p.ground ? 0.28 : 0.13);
+    p.vx = lerp(p.vx, ix * h.speed * (p.crouch ? 0.5 : p.block ? 0.3 : p.sprint ? SPRINT : (G.touch.on ? G.touch.slow : G.pad.on && (G.pad.slow || K.aim)) ? 0.5 : foe ? 0.85 : 1), p.ground ? 0.28 : 0.13);
     if (Math.abs(p.vx) < 0.04) p.vx = 0;
   }
 

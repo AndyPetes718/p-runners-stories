@@ -8,6 +8,12 @@ const G = {
   particles: [], effects: [], shots: [], pickups: [], enemies: [],
 };
 
+// Mobil og tablet. on: fingrene er det, der sidst blev brugt. Telefoner tegnes i lidt lavere opløsning, så det glider
+G.touch = { on: matchMedia('(pointer: coarse)').matches, slow: false };
+if (G.touch.on && Math.min(screen.width, screen.height) < 600) G.S = 3;
+{ const cv = document.getElementById('game'); cv.width = G.W * G.S; cv.height = G.H * G.S; }
+G.point = e => (G.view.rot ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY]); // skærmpunkt -> spillets flade, også når den er drejet
+
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -35,6 +41,7 @@ G.press = (src, act) => {
   G.held[act] = true;
   G.pressed[act] = true;
 };
+G.keep = (src, act) => { (heldBy[act] = heldBy[act] || new Set()).add(src); G.held[act] = true; };
 G.release = (src, act) => {
   if (!heldBy[act]) return;
   heldBy[act].delete(src);
@@ -45,7 +52,7 @@ addEventListener('keydown', e => {
   if (!acts) return;
   e.preventDefault();
   if (e.repeat) return;
-  G.pad.on = false;
+  G.pad.on = G.touch.on = false;
   G.audio.unlock();
   acts.forEach(a => G.press(e.code, a));
 });
@@ -58,39 +65,31 @@ addEventListener('blur', G.releaseAll);
 
 {
   let px, py;
-  const cv = document.getElementById('game'), at = e => {
-    const r = cv.getBoundingClientRect();
-    G.mouse.x = (e.clientX - r.left) / r.width * G.W;
-    G.mouse.y = (e.clientY - r.top) / r.height * G.H;
+  const at = e => {
+    const [x, y] = G.point(e), v = G.view;
+    G.mouse.x = (x - v.x) / v.k;
+    G.mouse.y = (y - v.y) / v.k;
   };
-  addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && (e.clientX !== px || e.clientY !== py)) { px = e.clientX; py = e.clientY; at(e); G.pad.on = false; G.mouse.on = G.mouse.moved = true; } });
+  addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') { if (G.mouse.drag) { at(e); G.mouse.moved = true; } } else if (e.clientX !== px || e.clientY !== py) { px = e.clientX; py = e.clientY; at(e); G.pad.on = G.touch.on = false; G.mouse.on = G.mouse.moved = true; } });
   addEventListener('pointerdown', e => {
     G.pad.on = false;
+    G.touch.on = e.pointerType !== 'mouse';
+    if (G.touch.on) G.mouse.on = false;
     if (e.target.closest('#touch')) return;
     at(e);
     G.audio.unlock();
     G.mouse.click = e.button === 0;
-    if (e.pointerType !== 'mouse') return;
+    if (G.touch.on) { G.mouse.drag = true; return; }
     G.mouse.on = true;
     if (e.button === 0) G.press('mus0', 'special');
     if (e.button === 2) G.press('mus2', 'attack');
   });
+  for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, () => { G.mouse.drag = false; });
   addEventListener('pointerup', () => { G.release('mus0', 'special'); G.release('mus2', 'attack'); });
   addEventListener('mousedown', e => { if (e.button) e.preventDefault(); });
   addEventListener('mouseup', e => G.release('mus' + e.button, e.button ? 'attack' : 'special'));
   addEventListener('contextmenu', e => e.preventDefault());
 }
-
-document.querySelectorAll('#touch button').forEach(b => {
-  const act = b.dataset.act;
-  b.addEventListener('pointerdown', e => {
-    e.preventDefault();
-    G.audio.unlock();
-    G.press('touch', act);
-  });
-  for (const ev of ['pointerup', 'pointercancel', 'pointerleave'])
-    b.addEventListener(ev, () => G.release('touch', act));
-});
 
 // ---------- Controller (Xbox, PlayStation og andre) ----------
 // Knapnumre i browserens standardopsætning. PlayStation-knapperne sidder samme sted: kryds = A, cirkel = B, firkant = X, trekant = Y
@@ -114,7 +113,7 @@ G.pollPad = () => {
   if (p) {
     padIndex = p.index;
     const r = readPad(p);
-    if (padActive(r) && !G.pad.on) { G.pad.on = true; G.mouse.on = false; G.mouse.x = G.mouse.y = -99; }
+    if (padActive(r) && !G.pad.on) { G.pad.on = true; G.touch.on = false; G.mouse.on = false; G.mouse.x = G.mouse.y = -99; }
     for (const n in PAD) if (r.b(n) > 0.4) on[PAD[n]] = true;
     // RT er slag eller skud, alt efter om LT holdes nede
     if (on.fire) { if (on.aim) trigger = 'special'; else if (!padWas.fire) trigger = 'attack'; if (trigger === 'attack' || on.aim) on[trigger] = true; }
@@ -128,23 +127,24 @@ G.pollPad = () => {
   for (const a of new Set([...Object.keys(on), ...Object.keys(padWas)])) {
     if (!on[a]) { if (padWas[a]) G.release('pad', a); continue; }
     if (!padWas[a]) { G.press('pad', a); G.audio.unlock(); }
-    else { (heldBy[a] = heldBy[a] || new Set()).add('pad'); G.held[a] = true; } // holdes stadig efter en cutscene
+    else G.keep('pad', a); // holdes stadig efter en cutscene
   }
   padWas = on;
 };
 G.rumble = (ms, power) => {
+  if (G.touch.on) { if (G.settings.rumble && navigator.vibrate) navigator.vibrate(Math.min(90, ms * power * G.settings.rumble / 14)); return; }
   const act = G.pad.on && G.pad.dev && G.pad.dev.vibrationActuator, now = performance.now(), v = power * G.settings.rumble / 10;
   if (!act || !act.playEffect || !v || (now < rumbleEnd && v < rumblePower)) return;
   rumbleEnd = now + ms; rumblePower = v;
   Promise.resolve(act.playEffect('dual-rumble', { duration: ms, strongMagnitude: v, weakMagnitude: Math.min(1, v * 0.8) })).catch(() => {});
 };
 
-// ---------- Knapnavne: tastatur eller Xbox, alt efter hvad der bruges ----------
+// ---------- Knapnavne: tastatur, Xbox eller mobil, alt efter hvad der bruges ----------
 const KEYNAMES = {
-  move: ['A og D', 'venstre stick'], jump: ['mellemrum', 'A'], crouch: ['Tryk C', 'Tryk B'], sprint: ['Shift', 'L3'], kick: ['venstre museknap', 'X'], block: ['hold Shift', 'hold LT'], hit: ['højre museknap', 'RT'],
-  aim: ['musen', 'LT'], shoot: ['venstre', 'RT'], roll: ['S, mens du bevæger dig,', 'B, mens du bevæger dig,'], super: ['Q', 'Y'],
+  move: ['A og D', 'venstre stick', 'venstre tommel'], jump: ['mellemrum', 'A', 'HOP'], crouch: ['Tryk C', 'Tryk B', 'Tryk DUK'], sprint: ['Shift', 'L3', 'et langt træk'], hit: ['højre museknap', 'RT', 'SLÅ'],
+  aimshoot: ['sigter du med musen og skyder med venstre', 'sigter du med LT og skyder med RT', 'holder du SKYD nede. Våbnet sigter selv'], roll: ['S, mens du bevæger dig,', 'B, mens du bevæger dig,', 'RUL, mens du løber,'], super: ['Q', 'Y', 'SPECIAL'],
 };
-G.keyText = s => s.replace(/\{(\w+)\}/g, (_, k) => KEYNAMES[k][G.pad.on ? 1 : 0]);
+G.keyText = s => s.replace(/\{(\w+)\}/g, (_, k) => KEYNAMES[k][G.touch.on ? 2 : G.pad.on ? 1 : 0]);
 const FACE = { A: '#4f9e3c', B: '#cf2f3a', X: '#2a74c4', Y: '#d99a12' };
 G.btnW = n => FACE[n] ? 9.6 : G.textW(n, 0.8) + 7;
 G.btn = (c, n, x, y) => { // y som i G.text

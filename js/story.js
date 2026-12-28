@@ -162,13 +162,13 @@ function drawShot(c, q, t, n) {
     c.restore();
   }
   if (q.cap) {
-    const lines = G.wrap(q.cap, w - 24), cw = Math.max(...lines.map(l => G.textW(l))) + 12, ch = lines.length * 9.5 + 6;
+    const z = G.touch.on ? 1.25 : 1, lines = G.wrap(q.cap, w * 0.7, z), cw = Math.max(...lines.map(l => G.textW(l, z))) + 12, ch = lines.length * 9.5 * z + 6;
     box(c, INK, x + 5, y + 5, cw + 2, ch); box(c, '#ffe39a', x + 6, y + 6, cw, ch - 2);
-    lines.forEach((l, i) => G.text(c, l, x + 12, y + 10 + i * 9.5, INK, 1, 0, null));
+    lines.forEach((l, i) => G.text(c, l, x + 12, y + 10 + i * 9.5 * z, INK, z, 0, null));
   }
   if (q.say) {
-    const [who, s, at, far] = q.say[n], big = 1.15, lh = 9.5 * big;
-    const L = LOOKS[who], lines = G.wrap(s, Math.min(w - 34, 250), big);
+    const [who, s, at, far] = q.say[n], big = G.touch.on ? 1.42 : 1.15, lh = 9.5 * big; // større skrift på små skærme
+    const L = LOOKS[who], lines = G.wrap(s, Math.min(w - 34, G.touch.on ? 310 : 250), big);
     const bw = Math.max(G.textW(L.name, 0.9) + 34, ...lines.map(l => G.textW(l, big))) + 20, bh = lines.length * lh + 11;
     const tx = x + w * at, bx = clamp(tx - bw / 2, x + 6, x + w - bw - 6), by = y + h - bh - 8;
     const r = 7, px = clamp(tx, bx + G.textW(L.name, 0.9) + 26, bx + bw - 14);
@@ -220,7 +220,7 @@ G.drawScene = c => {
   if (s.t > 70 && G.pad.on) {
     box(c, INK, G.W - 100, 0, 100, 13);
     G.hints(c, [['A', 'Videre'], ['B', 'Spring over']], G.W - 5, 3.4, 1);
-  } else if (s.t > 70) {
+  } else if (s.t > 70 && !G.touch.on) {
     const t = 'Klik eller mellemrum: videre    Esc: spring over', w = G.textW(t, 0.8) + 10;
     box(c, INK, G.W - w, 0, w, 10);
     G.text(c, t, G.W - w + 5, 2.4, '#ffe39a', 0.8, 0, null);
