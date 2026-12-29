@@ -26,11 +26,12 @@ const LEVELS = [
       [13.5, 'martin', 'Vagt forude, og han kigger væk. {crouch}, snig dig helt hen til ham, og tag ham med {hit}.'],
       [21, 'martin', 'Dukker du dig i en busk, kan de ikke se dig. Ellers {aimshoot}.'],
       [34, 'martin', 'Skytte på taget! {roll} ruller dig under skuddet, også når du er dukket.'],
+      [48.5, 'martin', 'Parerer de højt, så ram lavt med {low}. Dukker de sig bag paraden, så slå oppefra med {over}.'],
       [60, 'martin', 'Når den gule måler er fuld, trykker du {super}. Så kortslutter jeg deres chips.'],
       [104, 'martin', 'Så skal du bare gennem gården. Der er flere vagter, så brug taget og platformene.'],
     ],
-    arenas: [ // from/to: felter, at: her står bossen, next: gå videre til næste bane bagefter
-      { from: 186, to: 206, at: 196.6, boss: 'hoej', intro: 'indgang', next: true, talk: [], outro: 'noegle' },
+    arenas: [ // from/to: felter, stage: kampens scene, next: gå videre til næste bane bagefter
+      { from: 186, to: 206, boss: 'hoej', stage: 'stage-gaard', intro: 'indgang', next: true, outro: 'noegle' },
     ],
   },
   { // ---------- Del 2: inde i organisationen ----------
@@ -55,159 +56,107 @@ const LEVELS = [
     ],
     arenas: [
       { from: 57, to: 85, intro: 'afsloeret', waves: [[['slagsbror', 79, 14.9], ['vagt', 76, 11], ['vagt', 83, 16]], [['kleppert', 83, 16], ['slagsbror', 77.5, 16], ['vagt', 68, 11], ['slagsbror', 82, 16]]] },
-      { from: 90, to: 114, boss: 'pablo', fists: true, wait: 270, talk: [], outro: 'reddet' },
-      { from: 121, to: 146, boss: 'direktor', final: true, intro: 'direktoer', talk: [], outro: 'slut' },
+      { from: 90, to: 114, boss: 'pablo', stage: 'stage-bag', outro: 'reddet' },
+      { from: 121, to: 146, boss: 'direktor', stage: 'stage-scene', final: true, intro: 'direktoer', outro: 'slut' },
     ],
   },
 ];
 
-const planks = (c, s, dark, light, step = 5) => { for (let x = 0; x < s.w; x += step) { line(c, dark, 0.6, [[s.x + x, s.y + 2], [s.x + x, s.y + s.h]]); line(c, light, 0.5, [[s.x + x + 1.2, s.y + 3], [s.x + x + 1.2, s.y + s.h - 1]]); } };
+// Hver ting tegnes med et billede fra arkene. s: { x, y, w, h } i banens enheder
+const tile = (c, sheet, n, s, w) => { for (let x = 0; x < s.w - 1; x += w) G.prop(c, sheet, n, s.x + x, s.y, Math.min(w, s.w - x) + 0.4, s.h); };
+const under = (c, s) => { c.save(); c.globalAlpha = 0.5; c.translate(s.x + s.w / 2, s.y + s.h + 0.5); c.scale(1, 0.1); const w = s.w * 0.62, g = c.createRadialGradient(0, 0, w * 0.5, 0, 0, w); g.addColorStop(0, '#000'); g.addColorStop(1, '#00000000'); c.fillStyle = g; c.fillRect(-w, -w, w * 2, w * 2); c.restore(); };
+const roof = (c, s, over) => { box(c, '#15161d', s.x - over, s.y - 7, s.w + over * 2, 9); box(c, '#3a3c48', s.x - over, s.y - 7, s.w + over * 2, 1.2); box(c, '#00000070', s.x, s.y + 2, s.w, 5); };
 const PAINT = {
-  hedge(R, s, r, c) {
-    R('#1d3a24', s.x, s.y + 1, s.w, s.h - 1);
-    for (let i = 0; i < s.w * s.h / 9; i++) oval(c, ['#2a5230', '#35663a', '#234529'][r() * 3 | 0], s.x + 2 + r() * (s.w - 4), s.y + 2 + r() * (s.h - 4), 2.6, 1.8);
-    for (let x = 1; x < s.w; x += 3) oval(c, '#56894c', s.x + x, s.y + 1 + r(), 2.2, 1.5);
+  hedge(c, s) { under(c, s); G.solid3(c, 'ting', 'hedge', s.x - 2, s.y - 3, s.w + 4, s.h + 5, 13, ['#7ea04a', 0.3, 2, 1]); G.roundOff(c, s, 0.1); },
+  fence(c, s) { under(c, s); G.solid3(c, 'ting', 'fence', s.x - 1, s.y - 1, s.w + 2, s.h + 2, 15, ['#e0a869', 0.5]); G.roundOff(c, s); },
+  plank(c, s) { under(c, s); G.solid3(c, 'ting', 'plank', s.x - 1, s.y - 1, s.w + 2, s.h + 2, 15, ['#e0a869', 0.5]); G.roundOff(c, s); },
+  skip(c, s) { under(c, s); G.solid3(c, 'ting', 'skip', s.x - 2, s.y - 2, s.w + 4, s.h + 4, 26); G.roundOff(c, s, 0.1); },
+  shed(c, s) { under(c, s); G.solid3(c, 'ting', 'shed', s.x - 4, s.y - 8, s.w + 8, s.h + 10, 26); G.glow(c, s.x + 22, s.y + 18, 26, '#ffb04a', 0.35); },
+  logs(c, s) { under(c, s); G.solid3(c, 'ting', 'logs', s.x - 1, s.y - 2, s.w + 2, s.h + 4, 24); G.roundOff(c, s, 0.08); },
+  table(c, s) { under(c, s); G.solid3(c, 'ting', 'table', s.x - 3, s.y - 3, s.w + 6, s.h + 5, 14); },
+  stakit(c, s) { tile(c, 'ting', 'plank', s, 26); box(c, '#00000045', s.x, s.y, s.w, s.h); roof(c, { ...s, y: s.y + 4 }, 2); },
+  base(c, s) { // indgangen til organisationen
+    tile(c, 'ting', 'plank', { x: s.x, y: s.y, w: s.w, h: 82 }, 40); tile(c, 'ting', 'plank', { x: s.x, y: s.y + 80, w: s.w, h: 82 }, 40);
+    box(c, '#0b0a1255', s.x, s.y, s.w, s.h); roof(c, s, 8);
+    G.prop(c, 'ting', 'door', s.x + 52, s.y + 97, 46, 64);
+    G.prop(c, 'natur', 'lampe', s.x + 55, s.y + 66, 30, 20); G.glow(c, s.x + 78, s.y + 86, 56, '#ffb04a', 0.55); G.glow(c, s.x + 96, s.y + 126, 8, '#ff3b3b', 0.9);
   },
-  fence(R, s, r, c, col = ['#6b4a34', '#8f6848', '#4a3224']) {
-    for (let x = 0; x < s.w; x += 8) { poly(c, col[0], [[s.x + x, s.y + 3], [s.x + x + 3.5, s.y], [s.x + x + 7, s.y + 3], [s.x + x + 7, s.y + s.h], [s.x + x, s.y + s.h]]); line(c, col[1], 0.7, [[s.x + x + 1.4, s.y + 4], [s.x + x + 1.4, s.y + s.h - 1]]); }
-    R(col[2], s.x - 1, s.y + 8, s.w + 2, 3); R(col[2], s.x - 1, s.y + 22, s.w + 2, 3);
+  door(c, s) { G.prop(c, 'ting', 'door', s.x - 4, s.y - 3, s.w + 14, s.h + 4); },
+  wall(c, s) { const g = c.createLinearGradient(0, s.y + s.h - 40, 0, s.y + s.h); g.addColorStop(0, '#07080c'); g.addColorStop(1, '#15171d'); c.fillStyle = g; c.fillRect(s.x, s.y, s.w, s.h); box(c, '#2b2e37', s.x, s.y + s.h - 2.4, s.w, 2.4); },
+  post(c, s) { // væg med åbning til næste rum
+    const g = c.createLinearGradient(s.x, 0, s.x + s.w, 0); g.addColorStop(0, '#3a3d46'); g.addColorStop(0.4, '#1b1d24'); g.addColorStop(1, '#0c0d12');
+    c.fillStyle = g; c.fillRect(s.x, s.y, s.w, s.h); box(c, '#7f8796', s.x - 2, s.y + s.h - 3, s.w + 4, 3);
+    box(c, '#0d3b22', s.x + 1.5, s.y + s.h - 14, 13, 7); G.glow(c, s.x + 8, s.y + s.h - 10, 18, '#58e08a', 0.6); G.text(c, 'Ud', s.x + 8, s.y + s.h - 12.4, '#d9ffe6', 0.55, 0.5, null);
   },
-  plank(R, s, r, c) { PAINT.fence(R, s, r, c, ['#7c2c27', '#a5463a', '#54201d']); },
-  skip(R, s, r, c) { // container
-    poly(c, '#33485e', [[s.x, s.y], [s.x + s.w, s.y], [s.x + s.w - 6, s.y + s.h - 4], [s.x + 6, s.y + s.h - 4]]);
-    for (let x = 12; x < s.w - 8; x += 12) line(c, '#48637e', 1.6, [[s.x + x, s.y + 5], [s.x + x, s.y + s.h - 6]]);
-    R('#5f7f9e', s.x, s.y, s.w, 2.4); R('#24344a', s.x, s.y + 2.4, s.w, 1.4);
-    for (let i = 0; i < 14; i++) { c.globalAlpha = 0.5; oval(c, '#8a5236', s.x + 8 + r() * (s.w - 16), s.y + 8 + r() * 30, 1 + r() * 2.4, 0.8 + r()); }
-    c.globalAlpha = 1; R('#1a2230', s.x + 10, s.y + s.h - 4, 8, 4); R('#1a2230', s.x + s.w - 18, s.y + s.h - 4, 8, 4);
-  },
-  shed(R, s, r, c) { // rødt træskur som i filmen
-    R('#6e2622', s.x, s.y, s.w, s.h); planks(c, s, '#4f1a19', '#8f3a30');
-    R('#e4dccb', s.x + 26, s.y + 11, 24, 19); R('#ffc766', s.x + 28, s.y + 13, 20, 15); R('#e4dccb', s.x + 37.4, s.y + 13, 1.4, 15); R('#e4dccb', s.x + 28, s.y + 20, 20, 1.2);
-    R('#23222e', s.x - 3, s.y, s.w + 6, 4); R('#5b5a6e', s.x - 3, s.y, s.w + 6, 1);
-  },
-  logs(R, s, r, c) { // brændestabel
-    for (let row = 0; row < 3; row++) for (let i = 0; i < 7; i++) {
-      const x = s.x + 5.6 + i * 11.4 + (row % 2) * 0.6, y = s.y + s.h - 5.4 - row * 10.6;
-      oval(c, '#3a271c', x, y, 6, 5.6); oval(c, '#a47a52', x, y, 4.8, 4.4); oval(c, '#7d5838', x, y, 3, 2.7); oval(c, '#b98d61', x, y, 1.6, 1.4);
-    }
-    R('#4a3224', s.x, s.y, s.w, 1.6);
-  },
-  table(R, s, r, c) { // bord og bænke
-    for (const x of [8, s.w - 11]) { line(c, '#4a3224', 2.6, [[s.x + x, s.y + 2], [s.x + x - 4, s.y + s.h]]); line(c, '#4a3224', 2.6, [[s.x + x + 2, s.y + 2], [s.x + x + 6, s.y + s.h]]); }
-    R('#7d583d', s.x, s.y + 8.5, s.w, 2.4); R('#8f6848', s.x, s.y, s.w, 3); R('#b98d61', s.x, s.y, s.w, 0.8);
-  },
-  stakit(R, s, r, c) { // det høje røde stakit, Anders går langs med
-    R('#6a221f', s.x, s.y, s.w, s.h); planks(c, s, '#431514', '#8a342c', 7);
-    R('#34100f', s.x, s.y + 8, s.w, 3); R('#34100f', s.x, s.y + s.h - 14, s.w, 3); R('#2a2a34', s.x - 2, s.y - 2, s.w + 4, 3.4); R('#5b5a6e', s.x - 2, s.y - 2, s.w + 4, 0.8);
-    R('#43161a', s.x + s.w - 5, s.y, 5, s.h); line(c, '#9c4137', 0.8, [[s.x + s.w - 5, s.y + 1], [s.x + s.w - 5, s.y + s.h]]);
-  },
-  base(R, s, r, c) { // indgangen til organisationen
-    R('#6e2622', s.x, s.y, s.w, s.h); planks(c, s, '#4f1a19', '#8f3a30');
-    R('#23222e', s.x - 6, s.y - 4, s.w + 6, 7); R('#e4dccb', s.x - 6, s.y + 3, s.w + 6, 2);
-    for (const wx of [8, 100, 140]) { R('#e4dccb', s.x + wx, s.y + 76, 28, 40); R('#ffc766', s.x + wx + 3, s.y + 79, 22, 34); R('#e4dccb', s.x + wx + 13, s.y + 79, 2, 34); R('#e4dccb', s.x + wx + 3, s.y + 95, 22, 2); }
-    PAINT.door(R, { x: s.x + 54, y: s.y + 100, w: 32, h: 60 }, r, c);
-  },
-  door(R, s, r, c) {
-    R('#c9c4b6', s.x - 2, s.y - 2, s.w + 4, s.h + 2); R('#5d6472', s.x, s.y, s.w, s.h); R('#7a8292', s.x + 1.5, s.y + 1.5, s.w - 3, 1); R('#3d424e', s.x + s.w - 7, s.y + s.h * 0.52, 4, 2);
-    R('#1a1c24', s.x + s.w + 5, s.y + s.h * 0.44, 5, 8); oval(c, '#ff3b3b', s.x + s.w + 7.5, s.y + s.h * 0.44 + 2.4, 1, 1);
-  },
-  wall(R, s) { R('#0d0f17', s.x, s.y, s.w, s.h); },
-  post(R, s, r, c) { // væg med åbning til næste rum
-    R('#171a24', s.x, s.y, s.w, s.h); R('#2d3240', s.x + 1, s.y, 1.2, s.h); R('#8d96ab', s.x - 2, s.y + s.h - 3, s.w + 4, 3);
-    R('#c9281e', s.x + 3, s.y + s.h - 12, 10, 5); oval(c, '#fff', s.x + 8, s.y + s.h - 9.5, 1.2, 1.2);
-  },
-  case(R, s, r, c) { // flightcases fra scenen
-    R('#20232e', s.x, s.y, s.w, s.h);
-    for (let y = 0; y < s.h; y += 16) {
-      R('#2d3240', s.x + 2, s.y + y + 2, s.w - 4, 12); line(c, '#8d96ab', 1.1, [[s.x + 1, s.y + y + 1], [s.x + s.w - 1, s.y + y + 1]]); line(c, '#5c6478', 0.8, [[s.x + 1, s.y + y + 15], [s.x + s.w - 1, s.y + y + 15]]);
-      R('#11131a', s.x + s.w / 2 - 4, s.y + y + 5, 8, 5); line(c, '#8d96ab', 0.9, [[s.x + s.w / 2 - 2.4, s.y + y + 7.5], [s.x + s.w / 2 + 2.4, s.y + y + 7.5]]);
-    }
-    for (const x of [s.x, s.x + s.w - 1.6]) R('#8d96ab', x, s.y, 1.6, s.h);
-    for (const x of [s.x, s.x + s.w - 4]) for (const y of [s.y, s.y + s.h - 4]) R('#c3cad8', x, y, 4, 4);
-  },
+  case(c, s) { under(c, s); if (s.h > 20) G.solid3(c, 'ting', 'case', s.x - 3.6, s.y - 2, s.w + 7, s.h + 3, 24, ['#8d94a6', 0.35, 4, 1]); else G.solid3(c, 'ting', 'case2', s.x - 1, s.y - 2, s.w + 2, s.h + 3, 20, ['#8d94a6', 0.35, 1, 1]); G.roundOff(c, s, 0.12); },
+};
+const paintDeck = (c, grass, s) => {
+  if (grass) { // træplatform
+    for (const x of [s.x + 5, s.x + s.w - 9]) { G.prop(c, 'ting', 'fence', x, s.y + 4, 4, 252 - s.y); box(c, '#00000050', x + 2.6, s.y + 4, 1.4, 252 - s.y); }
+    G.solid3(c, 'ting', 'deck', s.x - 4, s.y - 5, s.w + 8, 13, 16);
+  } else { // lystrusse på stativer
+    for (const x of [s.x + 3, s.x + s.w - 6]) { box(c, '#22242c', x, s.y + 6, 3, 250 - s.y); box(c, '#6d7484', x, s.y + 6, 0.8, 250 - s.y); }
+    G.solid3(c, 'ting', 'truss', s.x - 2, s.y - 1, s.w + 4, 11, 13);
+  }
 };
 
-const CHUNK = 64 * 16; // banen males i stykker, så billederne ikke bliver for store til telefoner
-function paintLevel(def, c, L) {
-  const T = G.T, r = seeded(4), R = (...a) => box(c, ...a);
-  if (def.floor === 'grass') {
-    R('#2c2230', 0, 256, L.w, 64);
-    for (let i = 0; i < L.w / 4; i++) oval(c, r() < 0.5 ? '#3a2d3c' : '#211924', r() * L.w, 270 + r() * 46, 1 + r() * 3, 0.8 + r() * 1.4);
-    R('#28472c', 0, 256, L.w, 9);
-    for (let x = 0; x < L.w; x += 1.6) { const h = 3 + r() * 4; line(c, ['#3a6638', '#4d7f44', '#2c5230'][r() * 3 | 0], 0.8, [[x, 261], [x + r() * 2 - 1, 258 - h]]); }
-    for (let x = 0; x < L.w; x += 2.4) line(c, '#1d3522', 0.8, [[x, 264], [x + r() * 2 - 1, 266 + r() * 4]]);
-  } else {
-    R('#12141c', 0, 256, L.w, 64); R('#3b4152', 0, 256, L.w, 1.2); R('#232734', 0, 257.2, L.w, 6);
-    for (let x = 0; x < L.w; x += 24) line(c, '#0a0b10', 0.6, [[x, 257], [x - 5, 264]]);
+// Jorden: et stykke, der kan gentages, med en blød overkant
+const soil = {};
+const groundTile = name => {
+  const i = G.load(name);
+  if (!soil[name] && ready(i)) {
+    const c = document.createElement('canvas'), x = c.getContext('2d'); c.width = i.naturalWidth; c.height = i.naturalHeight; x.drawImage(i, 0, 0);
+    x.globalCompositeOperation = 'destination-in'; const g = x.createLinearGradient(0, 0, 0, c.height); g.addColorStop(0, '#00000000'); g.addColorStop(0.16, '#000'); x.fillStyle = g; x.fillRect(0, 0, c.width, c.height);
+    soil[name] = c;
   }
-  for (const [x, y, w, h, kind] of [...(def.decor || []), ...def.blocks]) PAINT[kind](R, { x: x * T, y: y * T, w: w * T, h: h * T }, r, c);
-  for (const [dx, dy, dw] of def.decks) {
-    const s = { x: dx * T, y: dy * T, w: dw * T };
-    if (def.floor === 'grass') { // træplatform
-      for (const lx of [s.x + 4, s.x + s.w - 7]) { R('#4a3224', lx, s.y + 5, 3, 251 - s.y); line(c, '#6b4a34', 0.6, [[lx + 0.8, s.y + 6], [lx + 0.8, 254]]); }
-      R('#7d583d', s.x, s.y, s.w, 3); R('#a67c58', s.x, s.y, s.w, 0.8); R('#4a3224', s.x, s.y + 3, s.w, 2.4);
-    } else { // lystrusse
-      line(c, '#5c6478', 1, [[s.x, s.y + 1], [s.x + s.w, s.y + 1]]); line(c, '#5c6478', 1, [[s.x, s.y + 7], [s.x + s.w, s.y + 7]]);
-      for (let i = 0; i < s.w; i += 8) line(c, '#454c5e', 0.8, [[s.x + i, s.y + 1], [s.x + i + 4, s.y + 7], [s.x + i + 8, s.y + 1]]);
-      R('#98a1b6', s.x, s.y, s.w, 1);
-      for (const lx of [s.x + 3, s.x + s.w - 5]) R('#2d3240', lx, s.y + 7, 2, 249 - s.y);
-    }
-  }
-}
+  return soil[name];
+};
 
 G.loadLevel = def => {
-  const T = G.T, L = { def, solids: [], w: def.width * T, h: def.height * T }, r = seeded(9);
+  const T = G.T, L = { def, solids: [], w: def.width * T, h: def.height * T };
   const add = (x, y, w, h, extra) => L.solids.push({ x: x * T, y: y * T, w: w * T, h: h * T, ...extra });
   L.solids.push({ x: -16, y: -400, w: 16, h: 900 }, { x: L.w, y: -400, w: 16, h: 900 });
   add(0, 16, def.width, 4);
-  for (const b of def.blocks) add(b[0], b[1], b[2], b[3]);
+  for (const b of def.blocks) add(b[0], b[1], b[2], b[3], { kind: b[4] });
   for (const [x, y, w] of def.decks) add(x, y, w, 0.4, { oneway: true });
-  if (!def.art) { // males én gang og genbruges, når man prøver igen
-    def.art = [];
-    for (let x = 0; x < L.w; x += CHUNK) {
-      const c = G.canvas(Math.min(CHUNK, L.w - x), L.h);
-      c.translate(-x, 0);
-      paintLevel(def, c, L);
-      def.art.push(c);
-    }
-    // Skjulesteder tegnes foran figurerne
-    def.hides = def.bushes.map(([, w]) => {
-      const b = G.canvas(w * T + 12, 34), W = w * T;
-      if (def.hide === 'cloth') { // sort scenestof over en stang
-        for (let i = 0; i < W; i += 4) { const y = 6 + Math.sin(i * 0.4) * 0.8; poly(b, i / 4 % 2 ? '#1a1c27' : '#242836', [[6 + i, y], [10 + i, y], [10.4 + i, 34], [5.6 + i, 34]]); }
-        box(b, '#5c6478', 3, 4, W + 6, 1.8); box(b, '#8d96ab', 3, 4, W + 6, 0.6);
-      } else for (let i = 0; i < W * 1.5; i++) {
-        const u = r(), X = 6 + u * W, top = 28 - 23 * Math.sqrt(Math.sin(u * Math.PI));
-        oval(b, ['#1c3a25', '#28502f', '#346539', '#234529'][r() * 4 | 0], X, top + r() * (34 - top), 3.4, 2.3);
-      }
-      return b;
-    });
-  }
-  L.bushes = def.bushes.map(([x, w], i) => ({ x: x * T, w: w * T, art: def.hides[i] }));
+  L.art = [...(def.decor || []), ...def.blocks].map(([x, y, w, h, kind]) => ({ kind, x: x * T, y: y * T, w: w * T, h: h * T })).concat(def.decks.map(([x, y, w]) => ({ kind: 'deck', x: x * T, y: y * T, w: w * T, h: 8 })));
+  for (const [, n] of def.bg) G.load(n);
+  for (const a of def.arenas) { if (a.stage) G.load(a.stage); if (a.boss) G.load('krop-' + a.boss); }
+  for (const [t] of def.enemies) G.load('krop-' + (t === 'skytte' ? 'slagsbror' : t));
+  L.bushes = def.bushes.map(([x, w], i) => ({ x: x * T, w: w * T, n: i }));
   L.checkpoints = def.checkpoints.map(([x, y]) => ({ x: x * T, y: y * T, on: false }));
   L.radio = def.radio.map(([x, who, s]) => ({ x: x * T, who, s }));
   L.arenas = def.arenas.map(a => ({ ...a, x0: a.from * T, x1: a.to * T }));
   return L;
 };
 
-const SIT = () => pad14([0.02, 0.35, 1.1, 0.5, 1.2, 1.42, 0.02, 1.3, 0.1]);
+const tallMan = { fig: 'hoej', vx: 0, x: 0, y: 256, dir: -1, face: -1, beat: 0 };
 G.drawLevel = c => {
-  const L = G.level, S = G.S, x0 = G.cam.x, x1 = x0 + G.VW;
-  L.def.art.forEach((a, i) => { // kun det udsnit, der ses
-    const left = Math.max(x0, i * CHUNK), right = Math.min(x1, i * CHUNK + a.canvas.width / S);
-    if (right > left) c.drawImage(a.canvas, (left - i * CHUNK) * S, G.cam.y * S, (right - left) * S, G.VH * S, left, G.cam.y, right - left, G.VH);
-  });
-  for (const k of L.checkpoints) {
-    box(c, '#2b2e39', k.x - 1, k.y - 24, 2, 24); box(c, INK, k.x - 5.5, k.y - 34, 11, 11);
-    box(c, k.on ? '#6fe08a' : '#5a3038', k.x - 4.5, k.y - 33, 9, 9);
-    if (k.on) G.glow(c, k.x, k.y - 28, 20, '#6fe08a', 0.4);
+  const L = G.level, x0 = G.cam.x, x1 = x0 + G.VW, grass = L.def.floor === 'grass';
+  const seen = s => s.x < x1 + 40 && s.x + s.w > x0 - 40;
+  const ground = groundTile(grass ? 'jord-graes' : 'jord-gulv'), W = 230, H = 64;
+  if (!grass) box(c, '#0e0d0c', x0, 254, G.VW, 70);
+  if (ground) for (let x = Math.floor(x0 / W) * W; x < x1; x += W) c.drawImage(ground, x, 247, W + 0.5, H);
+  for (const s of L.art) if (seen(s)) { if (s.kind === 'deck') paintDeck(c, grass, s); else PAINT[s.kind](c, s); }
+  for (const k of L.checkpoints) if (k.x > x0 - 30 && k.x < x1 + 30) { // lygtepæl: rød, til man har nået den
+    const col = k.on ? '#58ff9a' : '#ff5a4a';
+    oval(c, k.on ? '#8dffba' : '#7d2b26', k.x, k.y - 31.6, 5.2, 5.2); if (k.on) oval(c, '#eafff2', k.x - 1, k.y - 33, 2.2, 2);
+    G.prop(c, 'ting', 'lamp', k.x - 6.4, k.y - 39, 12.8, 41); G.glow(c, k.x, k.y - 31.6, k.on ? 30 : 13, col, k.on ? 0.75 : 0.4);
   }
-  if (L.def.tall && L.arenas.every(a => !a.on && !a.done)) G.sprite(c, L.def.tall * 16, 256, -1, false, b => G.drawMan(b, LOOKS.hoej, POSE.idle(G.time)));
-  if (L.arenas.some(a => a.final && !a.done)) { // Esmeralda på stolen bag direktøren
-    const x = 144 * 16;
-    G.glow(c, x, 226, 50, '#8fb4ff', 0.28);
-    box(c, '#5a3f2b', x + 3, 226, 3, 20); box(c, '#5a3f2b', x - 7, 244, 13, 2.6); box(c, '#3f2b1d', x - 7, 246, 2, 10); box(c, '#3f2b1d', x + 4, 246, 2, 10);
-    G.sprite(c, x, 256, -1, false, b => G.drawMan(b, LOOKS.esmeralda, SIT()));
-  }
+  if (L.def.tall && L.arenas.every(a => !a.on && !a.done)) { tallMan.x = L.def.tall * 16; animate(tallMan, 'aim', { gun: 'g36', a: 0.95, breath: 0.03 }); G.figure(c, tallMan, { shadow: 256 }); }
+  if (L.arenas.some(a => a.final && !a.done)) G.esmeralda(c, 144 * 16, 256);
 };
-G.drawBushes = c => { for (const b of G.level.bushes) G.put(c, b.art, b.x - 6, 256 - 32); };
+// Esmeralda på stolen. Løfter hovedet, når der sker noget
+G.esmeralda = (c, x, y, free) => {
+  const n = free ? 'esm4' : ['esm2', 'esm1', 'esm2', 'esm3'][(G.time / 110 | 0) % 4], f = FRAMES.ting.f[n], u = 12.2;
+  G.glow(c, x, y - 24, 50, '#8fb4ff', 0.25);
+  G.prop(c, 'ting', n, x - f[2] / u / 2, y - f[3] / u + 1, f[2] / u, f[3] / u);
+};
+G.drawBushes = c => { // skjulesteder tegnes foran figurerne
+  for (const b of G.level.bushes) {
+    if (b.x > G.cam.x + G.VW + 30 || b.x + b.w < G.cam.x - 30) continue;
+    if (G.level.def.hide === 'cloth') G.prop(c, 'ting', 'cloth', b.x - 7, 256 - 40, b.w + 14, 43);
+    else G.prop(c, 'natur', b.n % 2 ? 'busk2' : 'busk', b.x - 9, 256 - 38, b.w + 18, 44);
+  }
+  if (G.level.def.floor === 'grass') for (let i = Math.floor(G.cam.x / 170) - 1; i < (G.cam.x + G.VW) / 170 + 1; i++) { const x = i * 170 + (i * 73 % 60); G.prop(c, 'natur', 'graes', x, 262 - 13, 26, 22); } // græstotter helt fremme
+};

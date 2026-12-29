@@ -7,7 +7,7 @@ SCENES.aabning.forEach(q => G.load(q.img));
 
 // Hvor meget der er hentet (0-1): menuens billeder, åbningsscenen og Main Theme
 const loadedPart = () => {
-  const need = [...new Set(['cover', 'figurer', 'bg-plaene', 'bg-gaard', 'bg-gang', 'bg-scene', ...SCENES.aabning.slice(0, G.touch.on ? 12 : 99).map(q => q.img)])]; // på mobil hentes resten, mens man spiller
+  const need = [...new Set([...FIRST, ...SCENES.aabning.slice(0, G.touch.on ? 12 : 99).map(q => q.img)])]; // på mobil hentes resten, mens man spiller
   const music = G.touch.on || G.audio.fetched('main') || document.readyState === 'complete';
   return (need.filter(n => G.img[n].complete).length + (music ? 4 : 0)) / (need.length + 4);
 };
@@ -67,7 +67,6 @@ function drawBoot(c) {
 // ---------- Intro ----------
 const INTRO = { p: 105, run: 118, top: 138, jump: 152, land: 178, tekst: 184, kant: 206, stories: 228, end: 320 };
 const LS = 146, LX = (384 - 146) / 2, LY = 14; // logoets størrelse og plads
-const man = G.canvas(BW, BH);
 function updateIntro() {
   const t = sceneT, I = INTRO, hit = { [I.p]: 'heavy', [I.run]: 'jump', [I.top]: 'vault', [I.jump]: 'flip', [I.land]: 'hit', [I.stories]: 'heavy' }[t];
   G.audio.music('title');
@@ -77,23 +76,17 @@ function updateIntro() {
   const skip = pressedAny() && t > 12;
   if (skip || t >= I.end) { fromIntro = true; go('title'); }
 }
-// Hvor den løbende mand er: [x, y (fødder), positur, salto]
+// Hvor den løbende mand er: [x, y (fødder), stilling]
 function introMan(t) {
   const I = INTRO, at = (x, y) => [LX + x * LS / 256, LY + y * LS / 256], u = (a, b) => clamp((t - a) / (b - a), 0, 1);
-  if (t < I.top) { const k = u(I.run, I.top), [x, y] = at(38, 12); return [lerp(-20, x, k), y + 60 * (1 - k) - 150 * k * (1 - k), POSE.air(lerp(-3, 3, k)), 0]; } // springer ind fra venstre
-  if (t < I.jump) { const [x, y] = at(lerp(38, 112, u(I.top, I.jump)), 12); return [x, y, POSE.sprint(t * 0.42), 0]; } // løber hen over P'et
+  if (t < I.top) { const k = u(I.run, I.top), [x, y] = at(38, 12); return [lerp(-20, x, k), y + 60 * (1 - k) - 150 * k * (1 - k), MOTION.leap({ vy: lerp(-4, 2, k) })]; } // springer ind fra venstre
+  if (t < I.jump) { const [x, y] = at(lerp(38, 112, u(I.top, I.jump)), 12); return [x, y, MOTION.walk({ gait: t / 22 }, { v: 3 })]; } // løber hen over P'et
   const k = u(I.jump, I.land), [x0, y0] = at(112, 12), [x1, y1] = at(197, 160);
-  return [lerp(x0, x1, k), lerp(y0, y1, k * k) - 34 * Math.sin(k * Math.PI) * (1 - k * 0.5), k < 0.75 ? POSE.tuck() : POSE.air(-2), Math.PI * 2 * smooth(clamp(k * 1.15, 0, 1))]; // salto ned på plads
+  return [lerp(x0, x1, k), lerp(y0, y1, k * k) - 34 * Math.sin(k * Math.PI) * (1 - k * 0.5), k < 0.87 ? MOTION.flip({ vy: 1 }, { r: Math.PI * 2 * smooth(clamp(k * 1.15, 0, 1)) }) : MOTION.leap({ vy: 3 })]; // salto ned på plads
 }
 function drawIntroMan(c, t, a) {
-  const [x, y, pose, spin] = introMan(t);
-  man.setTransform(1, 0, 0, 1, 0, 0); man.globalCompositeOperation = 'source-over';
-  man.clearRect(0, 0, man.canvas.width, man.canvas.height);
-  man.setTransform(G.S, 0, 0, G.S, OX * G.S, OY * G.S);
-  G.drawMan(man, LOOKS.anders, pose, { spin, air: t < INTRO.top || t > INTRO.jump });
-  man.setTransform(1, 0, 0, 1, 0, 0); man.globalCompositeOperation = 'source-in'; man.fillStyle = '#fff'; man.fillRect(0, 0, man.canvas.width, man.canvas.height);
-  const k = 0.68;
-  c.globalAlpha = a; c.drawImage(man.canvas, x - OX * k, y - OY * k, BW * k, BH * k); c.globalAlpha = 1;
+  const [x, y, pose] = introMan(t);
+  c.globalAlpha = a; G.figure(c, { fig: 'anders', pose, x, y, dir: 1 }, { tint: '#fff', size: 0.62 }); c.globalAlpha = 1;
 }
 function drawIntro(c) {
   const t = sceneT, I = INTRO;

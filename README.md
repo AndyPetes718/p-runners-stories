@@ -4,7 +4,9 @@ Et 2D-actionspil til browseren, baseret på vores egne P-Runners-kortfilm fra Ha
 Anders var organisationens bedste lejemorder, indtil chippen i hans nakke brændte sammen. Nu har de taget Esmeralda, og med Martin på linjen skal han hente hende hjem.
 
 1. **Græsplænen:** kæmp dig hen til bygning K14, og tag nøglen fra håndlangeren, der vogter døren.
-2. **Organisationen:** snig dig ind, overlev baghold, slås med Pablo på næverne, og stop direktøren.
+2. **Organisationen:** snig dig ind, overlev baghold, slå Pablo, og stop direktøren.
+
+Vagterne tager du undervejs. Håndlangeren, Pablo og direktøren er rigtige kampe: én lang runde med livsbjælker, kombinationer og en afslutning, når der står "Afslut ham!". Direktøren har tre liv: hans bjælke skal helt i bund tre gange.
 
 Ingen installation: dobbeltklik på `index.html`.
 
@@ -19,16 +21,18 @@ Ingen installation: dobbeltklik på `index.html`.
 | Rul (kan ikke rammes) | S, mens du bevæger dig, også dukket | B, mens du bevæger dig, også dukket (eller LB) |
 | Duk dig og snig | C. C igen for at rejse dig | B, når du står stille. B igen for at rejse dig |
 | Sigt | Mus | Hold LT. Våbnet låser på nærmeste fjende, højre stick sigter frit |
-| Skyd | Venstre museknap (K skyder uden mus) | LT + RT |
-| Slå (fire slag i træk for combo) | Højre museknap / F | RT uden LT, eller RB / tryk på højre stick |
+| Skyd | Venstre museknap (L skyder uden mus) | LT + RT |
+| Slå (fire slag i træk) | Højre museknap / F. Eller U, I, J og K som i kampene | RT uden LT, eller RB / tryk på højre stick |
 | Slå en vagt ud, der ikke har set dig | Slå bagfra | Slå bagfra |
-| Spark op / stamp ned / fejespark | W + slå / S + slå i luften / slå, mens du er dukket | Op / ned + RT |
+| Slå oppefra / stamp ned / fejespark | W + slå / S + slå i luften / S + slå | Op / ned + RT |
+| Parér en vagt | Hold Shift, når du står stille, eller hold væk fra ham | Hold væk fra ham |
 | Springende slag | Slå under sprint | RT under sprint |
 | Lad våbnet | R | X |
 | Special, når den gule måler er fuld | Q | Y |
 | Pause | Esc / P | Menu |
 
-PlayStation-controllere virker også. Knapperne sidder samme sted: kryds = A, cirkel = B, firkant = X, trekant = Y.
+Med en PlayStation-controller viser spillet selv PlayStation-knapper i stedet. De sidder samme sted: kryds = A, cirkel = B, firkant = X, trekant = Y, L2 = LT og R2 = RT.
+Viser det de forkerte, kan du vælge selv under **Indstillinger > Controller**.
 Tryk på en knap, så skifter spillet selv til controller. Brug Chrome eller Edge for bedst understøttelse.
 
 ### Mobil og tablet
@@ -41,25 +45,35 @@ Tryk på en knap, så skifter spillet selv til controller. Brug Chrome eller Edg
 | Hop, slå, special | Hop, Slå og Special (lyser, når måleren er fuld) |
 | Skyd | Hold Skyd nede. Våbnet sigter selv |
 | Duk dig, rul | Duk. Mens du løber, bliver knappen til Rul |
-| Nævekampen | Knapperne skifter til 1-4 (slag og spark), Parer, Rul og Næveregn. Joystick op og ned er hop og duk |
+| Kampene | Knapperne skifter til 1-4 (højt og lavt slag og spark), Parér, Løb, Kast og Næveregn. Joystick op og ned er hop og duk |
 | Cutscenes | Tryk for næste billede, eller Spring over |
 
 På Android går spillet i fuld skærm ved første tryk. På iPhone fylder det hele skærmen, hvis du vælger **Del > Føj til hjemmeskærm** i Safari og åbner det derfra.
 
-### Nævekampen mod Pablo
+### Kampene
 
 | Handling | Tastatur og mus | Xbox-controller |
 | --- | --- | --- |
-| Venstre / højre slag | U / I, eller højre museknap | X / Y |
-| Venstre / højre spark | J / K, eller venstre museknap | A / B |
-| Parer (i sidste øjeblik: perfekt parade) | Hold Shift, eller hold væk fra ham | Hold LT, eller hold væk fra ham |
+| Højt slag / højt spark | U / I, eller højre / venstre museknap | X / Y |
+| Lavt slag / lavt spark | J / K | A / B |
+| Parér | Hold Shift, eller hold væk fra ham, når han slår | Hold LT, eller hold væk fra ham |
+| Parér lavt | Hold ned samtidig | Hold ned samtidig |
 | Hop / duk | W / S | Stick op / ned |
-| Rul | Mellemrum | RB eller LB |
-| Spring frem eller tilbage | To hurtige tryk på A eller D | To hurtige vip med sticket |
-| Kast | U + J | X + A |
+| Løb frem | Hold mellemrum | Hold RB |
+| Kast | H | LB |
 | Næveregn, når den gule måler er fuld | Q | RT |
 
-Knapperne sættes sammen til kombinationer, fx venstre slag, højre slag, venstre spark, højre spark = snurrespark. Hele listen står i pausemenuen under **Nævekamp**.
+Højden afgør, hvad der virker:
+
+| Angreb | Stoppes af | Går igennem |
+| --- | --- | --- |
+| Højt | Stående parade, eller duk dig | |
+| Midt | Begge parader | |
+| Lavt | Lav parade, eller hop over | Stående parade |
+| Oppefra (hammerslag, hopspark) | Stående parade | Lav parade |
+| Kast | Duk dig | Begge parader |
+
+Den, der parerer, får turen. Alle slag, kombinationer og specialangreb står under **Angrebsliste** i pausemenuen og under Styring, med styrke og hvor de rammer. Vagterne i banerne parerer efter samme regler.
 
 Ctrl bruges ikke til at dukke sig, fordi Ctrl+W lukker fanen i browseren.
 Musik, effekter og vibration skrues op og ned under **Indstillinger**, også fra pausemenuen.
@@ -70,16 +84,22 @@ Anders spilles med historie. Bob og Pablo spiller de samme baner uden cutscenes.
 
 | Fil | Indhold |
 | --- | --- |
-| `js/looks.js` | **Hår, hud og tøj på alle figurer i banen** |
-| `js/story.js` | **Cutscenes, rulletekster (`ROLLTEXT`) og figurernes historie.** Hver linje er ét kameraskud med billede, replikker og beskæring |
+| `js/moves.js` | **Alle slag, spark og kombinationer:** skade, rækkevidde og højde. Her er også skærmen Angrebsliste |
+| `js/fight.js` | **Kampene:** liv, parade, livsbjælker, og hvor svære modstanderne er (`STYLES` og `POWER`) |
+| `js/looks.js` | Navne og farver |
+| `js/story.js` | **Cutscenes, rulletekster (`ROLLTEXT`) og figurernes historie.** Hver linje er ét kameraskud med billede, replikker og beskæring. Kun spilleren skifter videre |
 | `js/level.js` | Begge baner (`LEVELS`), fjendernes placering og Martins beskeder |
-| `js/player.js` | De spilbare figurer og deres evner. Nævekampens slag og kombinationer står i `FIGHT` og `COMBOS` |
-| `js/enemies.js` | Vagter, lejemordere og bosser |
+| `js/player.js` | De spilbare figurer og deres evner. |
+| `js/enemies.js` | Vagterne i banerne |
 | `js/audio.js` | Hvilke dele af numrene der spilles hvor, lydstyrke og lydeffekter |
 | `js/main-theme.js`, `js/theme.js` | P-Runners Main Theme (menu, åbning og slutning) og Mission Theme (resten), pakket ind af `tools/pak-musik.js` |
-| `assets/` | Cover, figurark og baggrunde. Cutscene-billederne ligger i `assets/scener` (lavet med Magnific) |
-| `js/art.js` | Figurtegning og baggrund |
-| `js/anim.js` | **Bevægelser: løb, slag, spark, hop og fald** |
+| `js/lyde.js` | Klip med skud, slag, spark og fald. Hvilken lyd der hører til hvad, står under `REC` i `js/audio.js` |
+| `assets/` | `krop-*.webp` er figurernes kropsdele, `vaaben` deres våben, `stage-*` kampenes scener, `bg-*` banernes baggrunde, og `ting` og `natur` er genstandene. Cutscene-billederne ligger i `assets/scener`. Alt er lavet med Magnific |
+| `js/frames.js` | Hvor hver genstand ligger på arkene. Rettes ikke i hånden |
+| `js/art.js` | Indlæsning af billeder, portrætter og baggrunde |
+| `js/rig.js` | Figurernes skelet: samler kropsdelene med bøjelige led og holder våbnet |
+| `js/anim.js` | **Bevægelser:** stillinger for hvert slag (`HIT`), fald og kast (`SEQ`), gang, løb og hop (`MOTION`). Spillet regner selv overgangene ud |
+| `js/effekter.js` | Mundingsild, gnister, hylstre, røg og dybden i forhindringerne |
 | `js/start.js`, `js/logo.js` | Opstarten med logoet, gemt spil og fuld skærm. Logoet er lavet ud fra jeres svg-filer |
 | `js/main.js`, `js/core.js` | Menuer, HUD, kamera, input og kollision |
 | `js/touch.js`, `css/style.css` | **Knapper og skærm på mobil** |
@@ -89,4 +109,4 @@ Anders spilles med historie. Bob og Pablo spiller de samme baner uden cutscenes.
 
 Kør `node tools/udgiv.js "Hvad er ændret"`. Den sender kun de filer, der er ændret, og siden opdaterer sig selv efter et par minutter. Det kræver GitHub CLI (`gh`), som er logget ind.
 
-Mappen `Music` bliver på computeren. Begge numre ligger allerede i `js`. Skift nummer med `node tools/pak-musik.js "Music/filnavn.mp3" main` eller `mission`, og ret tiderne under `PARTS` i `js/audio.js`.
+Mapperne `Music` og `Sound effects` bliver på computeren. Begge numre ligger allerede i `js`. Skift nummer med `node tools/pak-musik.js "Music/filnavn.mp3" main` eller `mission`, og ret tiderne under `PARTS` i `js/audio.js`.

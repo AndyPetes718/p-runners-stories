@@ -24,8 +24,8 @@ G.keys = {
   KeyW: ['up', 'jump'], ArrowUp: ['up', 'jump'], Space: ['jump'],
   KeyS: ['down'], ArrowDown: ['down'],
   ShiftLeft: ['sprint'], ShiftRight: ['sprint'], KeyC: ['sneak'],
-  KeyF: ['attack'], KeyE: ['attack'], KeyJ: ['attack', 'lk'], KeyK: ['special', 'rk'],
-  KeyU: ['lp'], KeyI: ['rp'], // i nævekampen: U og I slår, J og K sparker
+  KeyF: ['attack'], KeyE: ['attack'], KeyL: ['special'],
+  KeyU: ['hp'], KeyI: ['hk'], KeyJ: ['lp'], KeyK: ['lk'], KeyH: ['grab'], // højt slag, højt spark, lavt slag, lavt spark og kast
   KeyQ: ['super'], KeyR: ['reload'],
   Enter: ['start'], KeyP: ['pause'], Escape: ['pause'],
 };
@@ -98,9 +98,12 @@ const PAD = { 0: 'jump', 1: 'duck', 2: 'reload', 3: 'super', 4: 'roll', 5: 'atta
 G.pad = { on: false, ax: 0, ay: 0, aiming: false, slow: false, dev: null }; // on: controlleren er det, der sidst blev brugt
 let trigger = null, padWas = {}, padIndex = -1, rumbleEnd = 0, rumblePower = 0;
 
+// PlayStation eller Xbox? Browseren fortæller controllerens navn og fabriksnummer (054c = Sony). Kan den ikke kende den, kan man vælge selv under Indstillinger
+const isSony = id => !/xbox|xinput|045e/i.test(id) && /054c|dualsense|dualshock|playstation|ps[345]|wireless controller/i.test(id);
+const padStyle = p => { const v = G.settings.knapper || 0; G.pad.ps = v ? v === 1 : !!p && isSony(p.id); };
 // Firefox kender ikke altid PlayStation-controllere og giver knapperne i Sonys egen rækkefølge
 const readPad = p => {
-  const sony = p.mapping !== 'standard' && /054c|dualsense|dualshock|wireless controller/i.test(p.id);
+  const sony = p.mapping !== 'standard' && isSony(p.id);
   const b = n => { const q = p.buttons[sony && n < 3 ? [1, 2, 0][n] : n]; return q ? Math.max(q.value, q.pressed ? 1 : 0) : 0; };
   return { b, lx: p.axes[0] || 0, ly: p.axes[1] || 0, rx: p.axes[2] || 0, ry: p.axes[sony ? 5 : 3] || 0 };
 };
@@ -111,7 +114,7 @@ G.pollPad = () => {
   const p = all.find(q => padActive(readPad(q))) || all.find(q => q.index === padIndex) || all[0];
   const on = {};
   if (p) {
-    padIndex = p.index;
+    padIndex = p.index; padStyle(p);
     const r = readPad(p);
     if (padActive(r) && !G.pad.on) { G.pad.on = true; G.touch.on = false; G.mouse.on = false; G.mouse.x = G.mouse.y = -99; }
     for (const n in PAD) if (r.b(n) > 0.4) on[PAD[n]] = true;
@@ -143,16 +146,27 @@ G.rumble = (ms, power) => {
 const KEYNAMES = {
   move: ['A og D', 'venstre stick', 'venstre tommel'], jump: ['mellemrum', 'A', 'HOP'], crouch: ['Tryk C', 'Tryk B', 'Tryk DUK'], sprint: ['Shift', 'L3', 'et langt træk'], hit: ['højre museknap', 'RT', 'SLÅ'],
   aimshoot: ['sigter du med musen og skyder med venstre', 'sigter du med LT og skyder med RT', 'holder du SKYD nede. Våbnet sigter selv'], roll: ['S, mens du bevæger dig,', 'B, mens du bevæger dig,', 'RUL, mens du løber,'], super: ['Q', 'Y', 'SPECIAL'],
+  low: ['S og højre museknap, eller K', 'stick ned og RT', 'joystick ned og SLÅ'], over: ['W og højre museknap', 'stick op og RT', 'joystick op og SLÅ'],
 };
-G.keyText = s => s.replace(/\{(\w+)\}/g, (_, k) => KEYNAMES[k][G.touch.on ? 2 : G.pad.on ? 1 : 0]);
+const PS_NAMES = { A: 'kryds', B: 'cirkel', X: 'firkant', Y: 'trekant', LT: 'L2', RT: 'R2', LB: 'L1', RB: 'R1' };
+const padText = s => (G.pad.ps ? s.replace(/\b(A|B|X|Y|LT|RT|LB|RB)\b/g, k => PS_NAMES[k]) : s);
+G.keyText = s => s.replace(/\{(\w+)\}/g, (_, k) => { const t = KEYNAMES[k][G.touch.on ? 2 : G.pad.on ? 1 : 0]; return G.pad.on && !G.touch.on ? padText(t) : t; });
 const FACE = { A: '#4f9e3c', B: '#cf2f3a', X: '#2a74c4', Y: '#d99a12' };
-G.btnW = n => FACE[n] ? 9.6 : G.textW(n, 0.8) + 7;
+// PlayStation: de fire symboler med deres egne farver på en mørk knap
+const SYMBOL = { A: '#8fb4f2', B: '#ff7078', X: '#f09ad2', Y: '#5fe0b4' };
+const sticks = { LS: 'L', RS: 'R' }, padName = n => (G.pad.ps && !FACE[n] ? PS_NAMES[n] || sticks[n] || n : n);
+G.btnW = n => FACE[n] ? 9.6 : G.textW(padName(n), 0.8) + 7;
 G.btn = (c, n, x, y) => { // y som i G.text
-  const w = G.btnW(n), h = 9.6, r = FACE[n] ? 4.8 : 2.6;
+  const w = G.btnW(n), h = 9.6, r = FACE[n] || (G.pad.ps && sticks[n]) ? 4.8 : 2.6, ps = G.pad.ps && FACE[n];
   c.beginPath(); c.roundRect(x, y - 2, w, h, r);
-  c.fillStyle = FACE[n] || '#3a4056'; c.fill();
+  c.fillStyle = ps ? '#1b1e2a' : FACE[n] || '#3a4056'; c.fill();
   c.lineWidth = 0.9; c.strokeStyle = '#fff'; c.stroke();
-  G.text(c, n, x + w / 2, y + 0.5, '#fff', 0.8, 0.5, null);
+  if (ps) {
+    const X = x + 4.8, Y = y + 2.8; c.beginPath(); c.lineCap = c.lineJoin = 'round';
+    if (n === 'A') { c.moveTo(X - 2, Y - 2); c.lineTo(X + 2, Y + 2); c.moveTo(X + 2, Y - 2); c.lineTo(X - 2, Y + 2); } else if (n === 'B') c.arc(X, Y, 2.4, 0, 7); else if (n === 'X') c.rect(X - 2, Y - 2, 4, 4); else { c.moveTo(X, Y - 2.6); c.lineTo(X + 2.4, Y + 1.6); c.lineTo(X - 2.4, Y + 1.6); c.closePath(); }
+    c.strokeStyle = SYMBOL[n]; c.lineWidth = 1.05; c.stroke(); return;
+  }
+  G.text(c, padName(n), x + w / 2, y + 0.5, '#fff', 0.8, 0.5, null);
 };
 // Række af [knap, tekst]
 G.hints = (c, list, x, y, align = 0) => {
@@ -173,8 +187,9 @@ G.move = e => {
   e.wall = 0;
   for (const s of G.level.solids) {
     if (s.oneway || !G.hits(G.box(e), s)) continue;
-    const right = e.x < s.x + s.w / 2;
-    e.x = right ? s.x - e.w / 2 : s.x + s.w + e.w / 2;
+    const right = e.x < s.x + s.w / 2, x = right ? s.x - e.w / 2 : s.x + s.w + e.w / 2;
+    if (Math.abs(x - e.x) > 30) continue; // står han inde under et loft, må han ikke skubbes ud for enden af det
+    e.x = x;
     e.wall = right ? 1 : -1;
     e.vx = 0;
   }
@@ -186,7 +201,7 @@ G.move = e => {
     if (!G.hits(G.box(e), s)) continue;
     if (s.oneway) {
       if (e.vy < 0 || prev > s.y + 0.01 || e.drop > 0) continue;
-    } else if (e.vy < 0) {
+    } else if (e.vy < 0 || (e.y > s.y + s.h && e.y - s.y > 60)) {
       e.y = s.y + s.h + e.h;
       e.vy = 0;
       continue;
@@ -214,7 +229,7 @@ G.updateFx = () => {
     p.x += p.vx; p.y += p.vy; p.vy += p.grav; p.life--;
   }
   G.particles = G.particles.filter(p => p.life > 0);
-  G.effects.forEach(e => { e.t++; if (e.vy) e.y += e.vy; });
+  G.effects.forEach(e => { e.t++; if (e.vy) e.y += e.vy; stepFx(e); });
   G.effects = G.effects.filter(e => e.t < e.life);
 };
 

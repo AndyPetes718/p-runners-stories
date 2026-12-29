@@ -1,5 +1,5 @@
-// Musik (P-Runners Main Theme fra js/main-theme.js og Mission Theme fra js/theme.js) og lydeffekter, der genereres live med Web Audio.
-G.settings = { music: 5, sfx: 6, rumble: 7 }; // 0-10
+// Musik (P-Runners Main Theme fra js/main-theme.js og Mission Theme fra js/theme.js) og lydeffekter: optagede skud og slag fra js/lyde.js, resten genereres live med Web Audio.
+G.settings = { music: 5, sfx: 6, rumble: 7, knapper: 0 }; // 0-10. knapper: 0 = find selv ud af det, 1 = PlayStation, 2 = Xbox
 try {
   const s = JSON.parse(localStorage.getItem('prunners-lyd') || '{}');
   if (s.level !== 2) delete s.music; // musikken er skruet kraftigt ned, så gamle indstillinger passer ikke
@@ -107,8 +107,13 @@ G.audio = (() => {
     swing: t => hiss(t, 0.1, 0.16, 1700, 'bandpass'),
     hit: t => { hiss(t, 0.08, 0.35, 900, 'lowpass'); tone('sine', 170, 60, t, 0.1, 0.35); },
     heavy: t => { hiss(t, 0.2, 0.45, 600, 'lowpass'); tone('sine', 140, 35, t, 0.22, 0.5); },
-    gun: t => { hiss(t, 0.16, 0.45, 700, 'lowpass'); hiss(t, 0.05, 0.25, 2500); tone('sine', 190, 45, t, 0.1, 0.35); },
-    enemygun: t => { hiss(t, 0.13, 0.24, 600, 'lowpass'); hiss(t, 0.04, 0.1, 2500); },
+    pistol: t => { hiss(t, 0.16, 0.45, 700, 'lowpass'); hiss(t, 0.05, 0.25, 2500); tone('sine', 190, 45, t, 0.1, 0.35); },
+    vagtskud: t => { hiss(t, 0.13, 0.24, 600, 'lowpass'); hiss(t, 0.04, 0.1, 2500); },
+    ric: t => { const f = 2600 + Math.random() * 1800, d = 0.22 + Math.random() * 0.2; tone('sine', f, f * 0.42, t, d, 0.075, sfxBus, 0.004); tone('triangle', f * 1.51, f * 0.6, t, d * 0.7, 0.025, sfxBus, 0.004); hiss(t, 0.035, 0.3, 3200); }, // kuglen hyler videre
+    metal: t => { for (const [f, v, d] of [[1870, 0.07, 0.16], [2960, 0.06, 0.22], [4430, 0.05, 0.3], [6210, 0.03, 0.2]]) { const q = f * (0.94 + Math.random() * 0.12); tone('sine', q, q * 0.995, t, d, v, sfxBus, 0.001); } hiss(t, 0.03, 0.35, 2400); }, // plade eller stål
+    wood: t => { hiss(t, 0.05, 0.4, 1100, 'bandpass'); tone('sine', 260, 120, t, 0.06, 0.25); },
+    dirt: t => hiss(t, 0.09, 0.28, 600, 'lowpass'),
+    shell: t => { for (const q of [0.28, 0.4]) { const f = 5200 + Math.random() * 1500; tone('sine', f, f, t + q, 0.05, 0.018); } }, // patronhylsteret rammer jorden
     block: t => { hiss(t, 0.07, 0.3, 1400, 'bandpass'); tone('sine', 230, 110, t, 0.08, 0.25); },
     parry: t => { tone('triangle', 1250, 1250, t, 0.25, 0.14); tone('triangle', 1870, 1870, t, 0.18, 0.08); hiss(t, 0.1, 0.3, 2600, 'bandpass'); },
     empty: t => hiss(t, 0.02, 0.15, 3000, 'bandpass'),
@@ -125,6 +130,28 @@ G.audio = (() => {
     win: t => [57, 61, 64, 69].forEach((m, i) => tone('triangle', hz(m), hz(m), t + i * 0.13, 0.6, 0.14)),
   };
 
+  // Optagede klip fra js/lyde.js. Flere klip med samme navn skifter, så det samme slag aldrig lyder ens to gange i træk
+  let clips = null, clipB64 = null, clipBuf = null; const lastClip = {};
+  // navn: [klip, styrke, tempo]. Alt, der ikke står her, laves af SFX ovenfor
+  const REC = {
+    pistol: ['pistol', 0.5, 1], g36: ['g36', 0.42, 1], vagtskud: ['vagtskud', 0.42, 1], hagl: ['hagl', 0.55, 1], hit: ['hit', 0.62, 1], kick: ['kick', 0.66, 0.95], heavy: ['heavy', 0.8, 1], fald: ['fald', 0.7, 1],
+    swing: ['swing', 0.3, 1], block: ['block', 0.4, 0.82], greb: ['greb', 0.55, 1], reload: ['reload', 0.42, 1], reload2: ['reload2', 0.42, 1], empty: ['empty', 0.3, 1.1], hurt: ['kick', 0.62, 0.85],
+  };
+  const unpackClips = () => {
+    if (!ac || !clipB64) return;
+    const raw = atob(clipB64), u = new Uint8Array(raw.length); clipB64 = null;
+    for (let i = 0; i < raw.length; i++) u[i] = raw.charCodeAt(i);
+    ac.decodeAudioData(u.buffer, b => { clipBuf = b; }, () => {});
+  };
+  function clip([k, vol, rate], t, pan) {
+    const list = clips[k]; let i = Math.random() * list.length | 0; if (i === lastClip[k] && list.length > 1) i = (i + 1) % list.length; lastClip[k] = i;
+    const s = ac.createBufferSource(), g = ac.createGain(), P = pan && ac.createStereoPanner ? ac.createStereoPanner() : null;
+    s.buffer = clipBuf; s.playbackRate.value = rate * (0.95 + Math.random() * 0.1); g.gain.value = vol * (0.88 + Math.random() * 0.12) * (1 - Math.abs(pan) * 0.35);
+    if (P) { P.pan.value = pan * 0.75; s.connect(g).connect(P).connect(sfxBus); } else s.connect(g).connect(sfxBus);
+    s.start(t, list[i][0], list[i][1]);
+  }
+
+  const SPARE_SFX = { g36: 'vagtskud', hagl: 'pistol', kick: 'hit', fald: 'heavy', greb: 'vault', reload2: 'reload' }; // hvis klippene ikke er hentet endnu
   const apply = () => {
     if (!ac) return;
     musicBus.gain.value = (G.settings.music / 10) ** 1.4 * MUSIC_MAX;
@@ -143,15 +170,21 @@ G.audio = (() => {
         for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
       }
       if (ac.state !== 'running') ac.resume();
-      decode();
+      decode(); unpackClips();
     },
+    sounds(map, b64) { clips = map; clipB64 = b64; unpackClips(); },
     sleep(v) { if (ac) v ? ac.suspend() : ac.resume(); },
     fetched: name => fetched.has(name),
     theme(b64, name) { fetched.add(name); data[name] = b64; decode(); },
     get state() { return { ready: Object.keys(tunes), track }; },
     get running() { return !!ac && ac.state === 'running'; },
     music(name) { want = name; },
-    play(name) { if (ac && ac.state === 'running' && G.settings.sfx) SFX[name](ac.currentTime); },
+    // x: hvor i banen lyden kommer fra. Uden x lyder den lige meget i begge sider
+    play(name, x) {
+      if (!ac || ac.state !== 'running' || !G.settings.sfx) return;
+      const pan = x === undefined ? 0 : clamp((x - (G.bout ? G.bout.cam.x + FVW / 2 : G.cam.x + G.VW / 2)) / (G.bout ? FVW : G.VW), -1, 1);
+      if (clipBuf && REC[name]) clip(REC[name], ac.currentTime, pan); else (SFX[name] || SFX[SPARE_SFX[name]] || SFX.hit)(ac.currentTime);
+    },
     set(key, v) {
       G.settings[key] = clamp(Math.round(v), 0, 10);
       apply();

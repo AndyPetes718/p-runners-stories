@@ -1,21 +1,21 @@
 // CUTSCENES. Ret replikkerne her.
 //
 // Hver linje er ét kameraskud: S('billede', [replikker], { valg })
-// Billedet ligger i assets/scener. Et klik viser næste replik og klipper derefter til næste skud. Skud uden replikker klipper selv videre.
+// Billedet ligger i assets/scener. Et klik viser næste replik og klipper derefter til næste skud. Intet skifter af sig selv.
 // Replik: [figur, tekst, talerens plads 0-1 (fra venstre mod højre), true hvis stemmen kommer fra telefon eller headset]
-// Valg:   cap: fortællertekst, bang: lydord, boom: true = eksplosion, zoom/fx/fy: tættere på (1 = hele billedet, fx/fy = hvor 0-1), hold: hvor længe et skud uden replikker bliver stående, end: true = sidste skud klipper selv videre, music: skift musik (navn fra PARTS i audio.js)
+// Valg:   cap: fortællertekst, bang: lydord, boom: true = eksplosion, zoom/fx/fy: tættere på (1 = hele billedet, fx/fy = hvor 0-1), music: skift musik (navn fra PARTS i audio.js)
 const S = (img, say, o) => ({ img: 'scener/' + img, say, ...o });
 const SCENES = { // Replikkerne følger manuskriptet til Breaking Free. Skud uden replik fortæller med billedet alene
   aabning: [
     // Direktørens kontor
     S('a1', [['pablo', 'Lejemorderen, du sendte ud, har fejlet.', 0.67]], { cap: 'Organisationens hovedkvarter' }),
     S('a3', [['pablo', 'Sebastian er erklæret død.', 0.72]]),
-    S('a4', null, { zoom: 2.7, fx: 0.78, fy: 0.42, hold: 110 }),
+    S('a4', null, { zoom: 2.7, fx: 0.78, fy: 0.42 }),
     S('a2', [['direktor', 'Har vi slet ikke noget spor af ham?', 0.5], ['pablo', 'Desværre ikke.', 0.8, true]]),
-    S('a4', null, { hold: 150 }),
-    S('a5', null, { hold: 100 }),
+    S('a4'),
+    S('a5'),
     S('a2', [['direktor', 'Hvad venter du på?', 0.5], ['direktor', 'Du ved, hvad du skal gøre.', 0.5]], { zoom: 1.7, fy: 0.1 }),
-    S('a6', null, { hold: 130 }),
+    S('a6'),
     // Middagen
     S('d1', [['esmeralda', 'Hvor var det sødt af dig at invitere mig.', 0.72]], { cap: 'Fredag aften ...', zoom: 1.12, fy: 0.9 }),
     S('d2', [['esmeralda', 'Det plejer ikke ligefrem at være dig, der inviterer mig.', 0.68]]),
@@ -29,48 +29,48 @@ const SCENES = { // Replikkerne følger manuskriptet til Breaking Free. Skud ude
       ['esmeralda', 'Jeg har tænkt på, om vi ikke skal prøve at komme videre.', 0.6],
       ['esmeralda', 'Altså, det her er vores syvende date, og jeg synes, det er det samme hver gang.', 0.6],
     ], { zoom: 1.7, fx: 0.9, fy: 0.25 }),
-    S('d5', null, { hold: 110 }),
-    S('d5', null, { zoom: 2.4, fx: 0.72, fy: 0.22, hold: 90 }),
+    S('d5'),
+    S('d5', null, { zoom: 2.4, fx: 0.72, fy: 0.22 }),
     S('d6', [
       ['esmeralda', 'Hører du overhovedet efter?', 0.7],
       ['esmeralda', 'Årgh! Jeg går ud og pudser næsen, og så kan vi gå!', 0.7],
     ]),
     S('d7', [['tjener', 'Deres regning.', 0.68]]),
     S('d8', [['esmeralda', 'Nå, men så tak for i aften.', 0.5], ['anders', 'Selv tak.', 0.4]]),
-    S('d9', null, { hold: 140 }),
+    S('d9'),
     // Bortførelsen
-    S('k2', null, { cap: 'Senere samme aften', hold: 160 }),
-    S('k3', null, { hold: 90 }),
-    S('k4', null, { hold: 100 }),
-    S('k5', null, { hold: 130 }),
+    S('k2', null, { cap: 'Senere samme aften' }),
+    S('k3'),
+    S('k4'),
+    S('k5'),
     // Regningen
-    S('r1', null, { cap: 'Hjemme hos Anders', hold: 140 }),
-    S('r2', null, { hold: 90 }),
-    S('r3b', null, { hold: 170 }),
-    S('r3b', null, { zoom: 2.3, fx: 0.66, fy: 0.62, hold: 200 }),
+    S('r1', null, { cap: 'Hjemme hos Anders' }),
+    S('r2'),
+    S('r3b'),
+    S('r3b', null, { zoom: 2.3, fx: 0.66, fy: 0.62 }),
     S('m2', [['anders', 'Martin, pak dit grej.', 0.5]]),
-    S('m1', null, { hold: 130 }),
-    S('r4', null, { hold: 130 }),
-    S('r5', null, { hold: 160 }),
+    S('m1'),
+    S('r4'),
+    S('r5'),
   ],
   indgang: [ // Anders ved hjørnet. Bagefter kommer kampen mod håndlangeren
-    S('i1', null, { hold: 150 }), // det ikoniske skud fra filmen: Anders bag stakittet
+    S('i1'), // det ikoniske skud fra filmen: Anders bag stakittet
     S('i1', [['martin', 'Her til højre om hjørnet står der en vagt.', 0.2, true]], { zoom: 1.5, fx: 0.55, fy: 0.68 }),
     S('i2', [['martin', 'Det må være herinde, de har hende.', 0.2, true]]),
     S('i2', [['martin', 'Du må hellere lige tage dig af vagten.', 0.5, true]], { zoom: 2.3, fx: 0.12, fy: 0.75 }),
     S('i3', [['anders', 'Forstået.', 0.5]]),
   ],
   noegle: [
-    S('n1', null, { hold: 150 }),
+    S('n1'),
     S('n2', [['anders', 'Så er det dig.', 0.42]]),
     S('n3', [['martin', 'Er på sagen.', 0.5]]),
-    S('n4', null, { hold: 100 }),
+    S('n4'),
     S('n3', [['martin', 'Bare lidt endnu ...', 0.5]], { zoom: 1.8, fy: 0.12 }),
     S('n4', [['anders', 'Skynd dig!', 0.33]], { zoom: 1.9, fx: 0.2, fy: 0.2 }),
-    S('n5', null, { hold: 170 }),
+    S('n5'),
   ],
   afsloeret: [
-    S('f1', null, { hold: 130 }),
+    S('f1'),
     S('f2', [['esmeralda', 'Anders!', 0.6]]),
     S('f3', [
       ['pablo', 'Før hende ind til direktøren.', 0.5],
@@ -79,11 +79,11 @@ const SCENES = { // Replikkerne følger manuskriptet til Breaking Free. Skud ude
     S('f4', null, { bang: 'RATATATA!' }),
   ],
   reddet: [ // Pablo har fået Anders ned at ligge
-    S('g2', null, { hold: 130 }),
+    S('g2'),
     S('g1', [['pablo', 'Din usle forræder!', 0.38]]), // samme skæve vinkel som i filmen
-    S('g3', null, { bang: 'BANG!', hold: 100 }),
-    S('g4', null, { hold: 120 }),
-    S('g5', null, { hold: 130 }),
+    S('g3', null, { bang: 'BANG!' }),
+    S('g4'),
+    S('g5'),
     S('g6', [['martin', 'Brug for en hånd?', 0.45]]),
     S('g7', [['anders', 'Tak, du.', 0.72]]),
     S('g7', [
@@ -93,10 +93,10 @@ const SCENES = { // Replikkerne følger manuskriptet til Breaking Free. Skud ude
   ],
   direktoer: [
     S('h1', [['direktor', 'Ah, hvilken overraskelse at se dig her.', 0.52]]),
-    S('h2', null, { hold: 90 }),
+    S('h2'),
     S('h2', [['direktor', 'Nå ja, undskyld. Men det er ret uhøfligt at pege med sådan en.', 0.3, true]], { zoom: 1.6, fx: 0.4, fy: 0.05 }),
     S('h4', [['esmeralda', 'Hvorfor gør I det her?', 0.4]]),
-    S('h5', null, { hold: 130 }), // blikket: det må Anders selv fortælle
+    S('h5'), // blikket: det må Anders selv fortælle
     S('h6', [
       ['direktor', 'Anders er ikke den, du tror, han er. Han er i virkeligheden lejemorder.', 0.15],
       ['direktor', 'Han er faktisk den bedste lejemorder, denne organisation har haft.', 0.15],
@@ -107,21 +107,21 @@ const SCENES = { // Replikkerne følger manuskriptet til Breaking Free. Skud ude
       ['direktor', 'Og så endte han hos dig.', 0.55],
     ]),
     S('h9', [['esmeralda', 'Det passer ikke!', 0.5]]),
-    S('h2', null, { zoom: 2, fx: 0.36, fy: 0.05, hold: 100 }),
+    S('h2', null, { zoom: 2, fx: 0.36, fy: 0.05 }),
     S('h10', null, { bang: 'BANG!' }),
   ],
   slut: [
-    S('e1', null, { hold: 130 }),
+    S('e1'),
     S('e1b', [['anders', 'Du skulle virkelig have dræbt mig, da du havde chancen.', 0.54]]), // set over direktørens skulder som i filmen
-    S('e2', null, { bang: 'BANG!', hold: 150 }),
+    S('e2', null, { bang: 'BANG!' }),
     S('e3', [['esmeralda', 'Så det passer altså.', 0.34], ['anders', 'Esmeralda, jeg ...', 0.74]], { music: 'slut' }), // Main Theme begynder stille her og spiller filmen ud
     S('e4', [['esmeralda', 'Slip mig!', 0.68]]),
     S('e5', [['anders', 'Esmeralda, det er fortid nu. Jeg er ikke den, de siger, jeg er. I hvert fald ikke længere.', 0.4]]),
     S('e5', [['anders', 'Tror du mig nu?', 0.35]], { zoom: 1.6, fx: 0.5, fy: 0.1 }),
-    S('e6', null, { hold: 200 }),
+    S('e6'),
     S('e7', [['martin', 'Øh ... jeg har sat selvdestruktionen i gang, så stedet springer i luften om lidt.', 0.6]]),
     S('e7', [['martin', 'Så vi burde nok se at komme væk ...?', 0.55]], { zoom: 2.1, fx: 0.66, fy: 0.4 }),
-    S('e8', null, { bang: 'BOOOM!', boom: true, hold: 170 }),
+    S('e8', null, { bang: 'BOOOM!', boom: true }),
     // Næste morgen
     S('e9', [
       ['martin', 'Er det så slut nu?', 0.35],
@@ -136,11 +136,11 @@ const SCENES = { // Replikkerne følger manuskriptet til Breaking Free. Skud ude
     S('e12', [['martin', 'Hey guys ...', 0.38]]),
     S('e13', [['martin', 'Hallo? Hvad med mig?', 0.5]]),
     S('e13', [['martin', 'Nå. Fuck det så.', 0.5]], { zoom: 1.3, fx: 0.55, fy: 0.6 }),
-    S('e14', null, { hold: 999 }),
+    S('e14'),
   ],
   efter: [ // efter slutskærmen. Musikken fortsætter ind i rulleteksterne
-    S('x1', null, { hold: 200 }),
-    S('x2', null, { hold: 300, end: true }),
+    S('x1'),
+    S('x2'),
   ],
 };
 // Scenernes billeder hentes, når menuen er klar, så spillet starter hurtigt
@@ -190,7 +190,7 @@ G.cut = null;
 const bangSound = q => {
   if (!q.bang) return;
   G.audio.play(q.boom ? 'boom' : 'gun'); G.rumble(q.boom ? 600 : 200, 0.8);
-  if (q.bang.length > 6 && !q.boom) for (const d of [110, 220, 330, 440]) setTimeout(() => G.audio.play('gun'), d);
+  if (q.bang.length > 6 && !q.boom) for (const d of [110, 220, 330, 440]) setTimeout(() => G.audio.play('pistol'), d);
 };
 G.playScene = (name, done) => {
   G.cut = { name, shots: SCENES[name], i: 0, n: 0, t: 0, age: 0, done };
@@ -202,10 +202,10 @@ G.updateScene = () => {
   s.t++; s.age++;
   const finish = () => { G.cut = null; G.releaseAll(); s.done(); };
   if (P.pause || P.roll) return finish();
-  const last = s.i === s.shots.length - 1, auto = !q.say && (!last || q.end) && s.age > (q.hold || 110);
-  if (!auto && (s.t < 14 || !(P.start || P.jump || G.mouse.click))) return;
+  const last = s.i === s.shots.length - 1;
+  if (s.t < 14 || !(P.start || P.jump || G.mouse.click)) return; // kun spilleren skifter
   s.t = 0;
-  if (!auto) G.audio.play('select');
+  G.audio.play('select');
   if (q.say && s.n < q.say.length - 1) { s.n++; return; }
   if (last) return finish();
   s.n = s.age = 0;
@@ -220,10 +220,10 @@ G.drawScene = c => {
   if (s.t > 70 && G.pad.on) {
     box(c, INK, G.W - 100, 0, 100, 13);
     G.hints(c, [['A', 'Videre'], ['B', 'Spring over']], G.W - 5, 3.4, 1);
-  } else if (s.t > 70 && !G.touch.on) {
-    const t = 'Klik eller mellemrum: videre    Esc: spring over', w = G.textW(t, 0.8) + 10;
-    box(c, INK, G.W - w, 0, w, 10);
-    G.text(c, t, G.W - w + 5, 2.4, '#ffe39a', 0.8, 0, null);
+  } else if (s.t > 70) {
+    const T = G.touch.on, k = T ? 1.1 : 0.8, t = T ? 'Tryk for at fortsætte' : 'Klik eller mellemrum: videre    Esc: spring over', w = G.textW(t, k) + 10, x = T ? 0 : G.W - w; // på mobil sidder Spring over til højre
+    box(c, INK, x, 0, w, T ? 13 : 10);
+    G.text(c, t, x + 5, T ? 3.4 : 2.4, '#ffe39a', k, 0, null);
   }
 };
 

@@ -4,7 +4,7 @@
   // [handling, tekst, x, y, størrelse, farve]. x og y måles fra nederste højre hjørne i knapbredder (--b)
   const SETS = {
     play: [['jump', 'Hop', 0, 0.05, 1.12, '#4f9e3c'], ['attack', 'Slå', 1.22, 0, 1.06, '#cf2f3a'], ['special', 'Skyd', 0.04, 1.26, 1.06, '#2a74c4'], ['duck', 'Duk', 1.24, 1.16, 0.94, '#5b6278'], ['super', 'Special', 2.4, 0.05, 0.9, '#d99a12']],
-    fight: [['lp', 'Slag', 1.16, 1.18, 1.04, '#cf2f3a', 1], ['rp', 'Slag', 0, 1.18, 1.04, '#cf2f3a', 2], ['lk', 'Spark', 1.16, 0, 1.04, '#2a74c4', 3], ['rk', 'Spark', 0, 0, 1.04, '#2a74c4', 4], ['sprint', 'Parer', 2.34, 0, 0.94, '#5b6278'], ['roll', 'Rul', 2.34, 1.1, 0.86, '#5b6278'], ['super', 'Næve-regn', 0.6, 2.36, 0.9, '#d99a12']],
+    fight: [['hp', 'Slag', 1.16, 1.18, 1.04, '#cf2f3a', 1], ['hk', 'Spark', 0, 1.18, 1.04, '#2a74c4', 2], ['lp', 'Slag', 1.16, 0, 1.04, '#8f2430', 3], ['lk', 'Spark', 0, 0, 1.04, '#1c4f86', 4], ['block', 'Parér', 2.34, 0, 0.94, '#5b6278'], ['jump', 'Løb', 2.34, 1.02, 0.8, '#5b6278'], ['grab', 'Kast', 2.34, 1.9, 0.8, '#6a4a86'], ['super', 'Næve-regn', 0.6, 2.36, 0.9, '#d99a12']],
     cut: [], back: [],
   };
   const el = (cls, html = '', parent = layer) => { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; parent.append(d); return d; };
@@ -30,7 +30,7 @@
     const tall = Math.abs(dy) > Math.abs(dx) * 0.8;
     set('left', dx < -R * 0.28); set('right', dx > R * 0.28);
     set('up', dy < -R * 0.5 && tall); set('down', dy > R * 0.5 && tall);
-    set('sprint', mode === 'play' ? d > R * (on.has('sprint') ? 1.05 : 1.35) && !tall : [...fingers.values()].some(b => b && b.act === 'sprint'));
+    set('sprint', mode === 'play' && d > R * (on.has('sprint') ? 1.05 : 1.35) && !tall);
     G.touch.slow = d < R * 0.62;
     const k = Math.min(1, R / (d || 1));
     knob.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
@@ -84,7 +84,7 @@
     if (!mode) return;
     for (const a of on) G.keep('touch', a); // holdes stadig efter en cutscene
     if (mode !== 'play' && mode !== 'fight') return;
-    const f = G.player.spark >= 100, m = on.has('left') || on.has('right');
+    const f = (G.bout ? G.bout.me.meter : G.player.spark) >= 100, m = on.has('left') || on.has('right');
     if (f !== full) { full = f; layer.classList.toggle('full', f); }
     if (!layer.classList.contains('full') && full) layer.classList.add('full');
     for (const b of btns) if (b.act === 'super') b.off = !full;
