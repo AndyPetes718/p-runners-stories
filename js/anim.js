@@ -153,6 +153,7 @@ const animate = (e, name, o = {}) => {
   if (e.landK > 0.02 && T[1] > 14) { T[1] -= e.landK * 5.5; T[3] += e.landK * 0.28; T[2] += e.landK * 0.14; }
   e.pose0 = e.pose && Math.abs(e.x - (e.poseX ?? e.x)) < 40 ? e.pose : T; e.pose = T; e.poseX = e.x;
   e.gun = o.gun ? [o.gun, (o.a || 0) - (e.rec || 0) * 0.18] : null;
+  F3.pose(e, name, o);
 };
 const facing = e => { const f = e.face === undefined ? e.dir : e.face; return Math.abs(f) < 0.3 ? 0.3 * (Math.sign(f) || e.dir) : f; };
 // Stillingen lige nu, også mellem to opdateringer på hurtige skærme
@@ -163,14 +164,14 @@ const BW = 190, BH = 150, OX = 95, OY = 110, buf = G.canvas(BW, BH);
 G.figure = (c, e, o = {}) => {
   const id = o.fig || e.fig, dir = o.dir || facing(e), k = (o.size || 1) * BODY_OF[id].size, ground = o.shadow, m = c.getTransform(), scale = Math.hypot(m.a, m.b) * k;
   if (!e.pose) animate(e, 'idle');
-  const P = poseNow(e);
+  const P = poseNow(e), tre = F3.vis(id, e); // tre: figuren er i 3D
   if (ground !== undefined && ground !== null) { // skyggen følger fødderne
-    const d = clamp((ground - e.y) / 90, 0, 0.8), flat = Math.abs(P[18]) > 1 && P[1] < 8, a = flat ? -21 : Math.min(P[12], P[15], P[0]) - 4, b = flat ? 20 : Math.max(P[12], P[15], P[0]) + 6, w = clamp((b - a) / 2 + 2, 9, 24) * (1 - d * 0.5) * k;
+    const d = clamp((ground - e.y) / 90, 0, 0.8), flat = Math.abs(P[18]) > 1 && P[1] < 8, a = tre && e.sky3 ? e.sky3[0] - 3 : flat ? -21 : Math.min(P[12], P[15], P[0]) - 4, b = tre && e.sky3 ? e.sky3[1] + 3 : flat ? 20 : Math.max(P[12], P[15], P[0]) + 6, w = clamp((b - a) / 2 + 2, 9, 24) * (1 - d * 0.5) * k;
     c.save(); c.globalAlpha *= 0.62 * (1 - d); c.translate(e.x + (a + b) / 2 * dir * k, ground + 0.6); c.scale(1, 0.17);
     const g = c.createRadialGradient(0, 0, 0, 0, 0, w); g.addColorStop(0, '#000'); g.addColorStop(0.55, '#000000b0'); g.addColorStop(1, '#00000000');
     c.fillStyle = g; c.fillRect(-w, -w, w * 2, w * 2); c.restore();
   }
-  const paint = q => { q.scale(dir * k, k); drawBody(q, id, P, e.gun, scale); };
+  const paint = q => { if (tre) { q.scale(k, k); F3.tegn(q, e, dir); return; } q.scale(dir * k, k); drawBody(q, id, P, e.gun, scale); };
   if (!o.flash && !o.tint) { c.save(); c.translate(e.x, e.y); paint(c); c.restore(); return; }
   buf.setTransform(1, 0, 0, 1, 0, 0); buf.globalCompositeOperation = 'source-over'; buf.globalAlpha = 1;
   buf.clearRect(0, 0, buf.canvas.width, buf.canvas.height);
@@ -186,7 +187,7 @@ G.floorUnder = (x, y) => { let best = 256; for (const s of G.level.solids) if (x
 // ---------- Glat visning mellem spillets 60 opdateringer i sekundet ----------
 const SMOOTH = ['x', 'y', 'face', 't'];
 const moving = () => [G.cam, G.player, ...(G.bout ? [G.bout.me, G.bout.foe, G.bout.cam, ...G.bout.shots] : []), ...G.enemies, ...G.shots, ...G.effects, ...G.particles, ...G.pickups];
-G.remember = () => { for (const e of moving()) if (e) { const q = e.prev = { state: e.state }; for (const k of SMOOTH) q[k] = e[k]; if (e.pose) e.pose0 = e.pose; } };
+G.remember = () => { for (const e of moving()) if (e) { const q = e.prev = { state: e.state }; for (const k of SMOOTH) q[k] = e[k]; if (e.pose) e.pose0 = e.pose; F3.glem(e); } };
 G.between = (a, fn) => {
   const undo = [];
   if (a < 1) for (const e of moving()) {

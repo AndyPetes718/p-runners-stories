@@ -27,7 +27,7 @@ function startBout(foeId, stage, o = {}) {
   G.particles = []; G.effects = []; G.shots = [];
   G.bout = { stage, foeId, ...o, phase: 'intro', t: 0, rage: 0, seen: {}, shots: [], me: newFighter(PLAYABLE[pick].id, 110, 1), foe: newFighter(foeId, 212, -1), cam: { x: (STAGE_W - FVW) / 2, y: 268 - FVH }, hint: '', hintT: 0, tries: G.lastFoe === foeId ? G.foeTries || 0 : 0 };
   G.lastFoe = foeId; G.fists = true;
-  G.bout.foe.lives = STYLES[foeId].lives || 1;
+  G.bout.foe.lives = G.bout.most = Math.min(STYLES[foeId].lives || 1, grad().liv);
 }
 // Bjælken er tom, men han har flere liv: han rejser sig, fylder den igen og bliver vildere. Du får også vejret
 function lifeStep(B) {
@@ -75,14 +75,14 @@ function attack(f, o, key) {
 // ---------- Modstanderens hjerne ----------
 function brain(f, o, B) {
   const S = STYLES[f.id], I = {}, d = Math.abs(o.x - f.x), p = f.plan, to = f.dir > 0 ? 'right' : 'left', away = f.dir > 0 ? 'left' : 'right';
-  const hard = clamp(1 + B.rage * 0.1 - B.tries * 0.07, 0.75, 1.25);
+  const g = grad(), hard = clamp(1 + B.rage * 0.1 - B.tries * 0.07, 0.75, 1.25) * g.klog;
   if (p.t > 0) p.t--;
   // Så du slaget komme? Så parér, højt eller lavt
   const threat = o.state === 'atk' && o.t === 2 && d < (o.m.lunge ? 110 : 62) || (o.airAtk && o.t === 2 && d < 70);
   const same = o.state === 'atk' ? B.seen[o.key] || 0 : 0; // bruger du det samme hele tiden, lærer han det
   if (o.state === 'atk' && o.t === 2) { for (const k in B.seen) B.seen[k] *= 0.8; B.seen[o.key] = same + 1; }
-  if (threat && f.state === 'st' && Math.random() < S.guard * hard + (f.combo > 2 ? 0.3 : 0) + Math.min(0.24, same * 0.08)) {
-    const lv = o.airAtk ? 'over' : o.m.lv, right = Math.random() < S.wise * hard + same * 0.05, low = right ? lv === 'low' || (lv === 'high' && Math.random() < 0.3) : Math.random() < 0.6 ? lv !== 'low' : lv === 'low';
+  if (threat && f.state === 'st' && Math.random() < S.guard * hard + ((f.combo > 2 ? 0.3 : 0) + Math.min(0.24, same * 0.08)) * g.klog) {
+    const lv = o.airAtk ? 'over' : o.m.lv, right = Math.random() < S.wise * hard + same * 0.05 * g.klog, low = right ? lv === 'low' || (lv === 'high' && Math.random() < 0.3) : Math.random() < 0.6 ? lv !== 'low' : lv === 'low';
     p.act = 'guard'; p.low = low; p.t = 26;
   }
   if (p.back) { p.back = false; if (Math.random() < S.back * hard && d < 60) { p.t = 0; p.act = ''; p.keys = [...[['3', '33'], ['f4'], ['4'], ['1', '11']][Math.random() * 4 | 0]]; f.rest = Math.min(f.rest || 0, 20); } }
@@ -101,13 +101,14 @@ function brain(f, o, B) {
   if (f.state !== 'st' || ['down', 'up', 'fly'].includes(o.state)) { I[to] = f.state === 'st' && d > 70; return I; }
   if (f.rest > 0) { f.rest--; if (d < 40 && f.rest % 40 < 16) I[away] = true; else if (d > 90) I[to] = true; if (f.rest % 50 > 40) I.down = true; return I; }
   let pool = d < 46 ? S.near : d < 96 ? S.mid : S.far, act = pool[Math.random() * pool.length | 0];
-  if (d < 46 && o.guard === 'low' && Math.random() < 0.6) act = 'b1'; // står du og dukker dig bag paraden, kommer det oppefra
-  if (d < 46 && o.guard === 'high' && Math.random() < 0.5) act = Math.random() < 0.6 ? 'b4' : 'g';
+  if (d < 46 && o.guard === 'low' && Math.random() < 0.6 * g.klog) act = 'b1'; // står du og dukker dig bag paraden, kommer det oppefra
+  if (d < 46 && o.guard === 'high' && Math.random() < 0.5 * g.klog) act = Math.random() < 0.6 ? 'b4' : 'g';
   if (f.meter >= 100 && d < 60) { I.super = true; f.rest = 50; return I; }
   if (['walk', 'run', 'back', 'jump'].includes(act)) { p.act = act; p.t = act === 'jump' ? 26 : 34; return I; }
   if (['gun', 'gunlow', 'pulse', 'zone'].includes(act)) { fset(f, act); f.vx = 0; }
   else p.keys = /^\d+$/.test(act) ? [...act].map((_, i) => act.slice(0, i + 1)) : [act];
-  f.rest = S.rest * rnd(0.6, 1.25) / hard;
+  if (p.keys) p.keys = p.keys.slice(0, g.kombi);
+  f.rest = S.rest * rnd(0.6, 1.25) * g.ro * g.klog / hard; // klog tæller kun med i ro
   return I;
 }
 
@@ -145,7 +146,7 @@ function stepFighter(f, o, I, B) {
     else if (f.t >= m.dur + (f.stuck ? 9 : 0)) { f.chain = 9; f.y = 256; const q = f.queued; fset(f, 'st'); if (q && live && f === B.me && q !== 'g') attack(f, o, pickKey(f, q, I)); }
   } else if (S === 'super') { // næveregn
     f.vx = f.t < 7 && d > 26 ? f.dir * 6 : 0;
-    if (f.t < 8 && f.t % 2) G.fx('ghost', { fig: f.fig, pose: f.pose, x: f.x, y: f.y, dir: f.dir, life: 12 });
+    if (f.t < 8 && f.t % 2) G.fx('ghost', { fig: f.fig, pose: f.pose, p3: f.p3, yaw3: f.yaw3, x: f.x, y: f.y, dir: f.dir, life: 12 });
     if (f.t === 7) { f.done = d < 48 && o.state !== 'down' && !o.inv; if (f.done && o.guard) { f.done = false; parry(f, o, { dmg: 14 }, B); } else if (f.done) { fset(o, 'held'); o.vx = 0; o.jolt = 'hh'; o.joltT = 0; } else if (o.state !== 'bstun') G.audio.play('swing'); }
     if (f.done && f.t > 7 && f.t < 50 && f.t % 5 === 0) { o.x = lerp(o.x, f.x + f.dir * 24, 0.5); o.jolt = f.t % 10 ? 'hh' : 'gh'; o.joltT = 0; damage(f, o, 1.6, B); o.hp = Math.max(o.hp, 1); G.stop = 1; G.shake = Math.max(G.shake, 3); G.audio.play('hit'); G.rumble(60, 0.5); impact(o.x - f.dir * 5, o.y - rnd(20, 40), 8); }
     if (f.done && f.t === 53) land(f, o, { ...MV.d1, dmg: 8, name: 'Næveregn' }, B, 'x');
@@ -186,7 +187,7 @@ function shootStep(f, o, B, S) {
 const impact = (x, y, r = 11) => { G.fx('spark', { x, y, r, life: 9 }); G.burst(x, y, r | 0, ['#fff', '#ffd56b', '#ff9d4a'], 2.4, 16); };
 const hurtBox = f => ({ x: f.x - 9, y: f.y - (f.crouch || f.state === 'down' ? 28 : 43), w: 18, h: f.crouch ? 28 : f.ground ? 43 : 34 });
 function damage(a, d, n, B) {
-  const dmg = n * (d === B.me ? STYLES[B.foeId].dmg : 1 / STYLES[B.foeId].hp) * POWER * Math.max(0.4, 1 - d.juggle * 0.1 - a.combo * 0.05); // lange kombinationer gør mindre skade pr. slag
+  const dmg = n * (d === B.me ? STYLES[B.foeId].dmg * grad().skade : 1 / STYLES[B.foeId].hp / grad().bossHp) * POWER * Math.max(0.4, 1 - d.juggle * 0.1 - a.combo * 0.05); // lange kombinationer gør mindre skade pr. slag
   d.hp = Math.max(0, d.hp - dmg); d.flash = 3; a.combo++; a.comboDmg += dmg; a.comboT = 70;
   a.meter = Math.min(100, a.meter + dmg * 1.5); d.meter = Math.min(100, d.meter + dmg * 0.8);
 }
@@ -224,7 +225,7 @@ function clash(a, d, B) {
 }
 function parry(a, d, m, B) { // den, der parerer, får turen: angriberen kan ikke fortsætte sin kombination
   d.low = d.guard === 'low'; fset(d, 'bstun'); d.blocked = 14; d.vx = a.dir ? a.dir * 1.9 : 0; a.stuck = true; if (a.x !== undefined && a.ground) a.vx = -a.dir * 0.6;
-  d.hp = Math.max(1, d.hp - m.dmg * 0.15 * (d === B.me ? 0.8 : 1)); d.meter = Math.min(100, d.meter + 3);
+  d.hp = Math.max(1, d.hp - m.dmg * 0.15 * (d === B.me ? 0.8 * grad().skade : 1)); d.meter = Math.min(100, d.meter + 3);
   G.audio.play('block'); G.stop = 2; G.rumble(80, 0.35); G.burst(d.x + d.dir * 9, d.y - (d.low ? 20 : 34), 8, ['#fff', '#9db4dc'], 2.2, 12);
   if (d === B.foe) { // hjælp: hvad kommer man igennem med?
     B.stops = (B.stops || 0) + 1;
@@ -317,7 +318,7 @@ function taleStep(B) {
   if (t === 66) fset(foe, 'kneel');
   if (t > 96 && !B.hitAt) {
     foe.dir = Math.sign(me.x - foe.x) || 1; me.dir = -foe.dir;
-    if (d > 27) { if (foe.state !== 'rush') { fset(foe, 'rush'); G.audio.play('vault'); } foe.vx = foe.dir * 4.6; foe.x += foe.vx; if (t % 3 === 0) G.fx('ghost', { fig: foe.fig, pose: foe.pose, x: foe.x, y: foe.y, dir: foe.dir, life: 14 }); }
+    if (d > 27) { if (foe.state !== 'rush') { fset(foe, 'rush'); G.audio.play('vault'); } foe.vx = foe.dir * 4.6; foe.x += foe.vx; if (t % 3 === 0) G.fx('ghost', { fig: foe.fig, pose: foe.pose, p3: foe.p3, yaw3: foe.yaw3, x: foe.x, y: foe.y, dir: foe.dir, life: 14 }); }
     else if (foe.state !== 'blow') { fset(foe, 'blow'); foe.vx = 0; }
     else if (foe.t === 9) {
       B.hitAt = t; fset(me, 'fly'); me.ground = false; me.vy = -4.6; me.vx = foe.dir * 2.2;
@@ -418,7 +419,7 @@ function drawBoutHud(c, B) {
   const { me, foe } = B, W = 138, L = 34, R = G.W - 34 - W, mid = G.W / 2;
   G.portrait(c, me.id, 8, 9, 20); G.portrait(c, foe.id, G.W - 28, 9, 20);
   lifeBar(c, me, L, W, true, me.look.name); lifeBar(c, foe, R, W, false, foe.look.name);
-  const most = STYLES[foe.id].lives || 1;
+  const most = B.most;
   if (most > 1) for (let i = 0; i < most; i++) { // hvor mange liv han har tilbage
     const X = G.W - 39 - i * 11, on = i < foe.lives - (foe.hp <= 0 && B.phase !== 'life' ? 1 : 0), pop = B.phase === 'life' && i === foe.lives ? Math.max(0, 1 - B.t / 30) : 0;
     oval(c, '#000', X, 32, 4.8 + pop * 5, 4.8 + pop * 5); oval(c, pop ? '#fff' : on ? '#d8343f' : '#23252f', X, 32, 4 + pop * 5, 4 + pop * 5); if (on) oval(c, '#ffb3a8', X - 1.2, 30.7, 1.4, 1.1);

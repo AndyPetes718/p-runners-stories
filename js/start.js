@@ -79,14 +79,15 @@ function updateIntro() {
 // Hvor den løbende mand er: [x, y (fødder), stilling]
 function introMan(t) {
   const I = INTRO, at = (x, y) => [LX + x * LS / 256, LY + y * LS / 256], u = (a, b) => clamp((t - a) / (b - a), 0, 1);
-  if (t < I.top) { const k = u(I.run, I.top), [x, y] = at(38, 12); return [lerp(-20, x, k), y + 60 * (1 - k) - 150 * k * (1 - k), MOTION.leap({ vy: lerp(-4, 2, k) })]; } // springer ind fra venstre
-  if (t < I.jump) { const [x, y] = at(lerp(38, 112, u(I.top, I.jump)), 12); return [x, y, MOTION.walk({ gait: t / 22 }, { v: 3 })]; } // løber hen over P'et
+  if (t < I.top) { const k = u(I.run, I.top), [x, y] = at(38, 12); return [lerp(-20, x, k), y + 60 * (1 - k) - 150 * k * (1 - k), MOTION.leap({ vy: lerp(-4, 2, k) }), ['leap', { vy: lerp(-4, 2, k) }]]; } // springer ind fra venstre
+  if (t < I.jump) { const [x, y] = at(lerp(38, 112, u(I.top, I.jump)), 12); return [x, y, MOTION.walk({ gait: t / 22 }, { v: 3 }), ['walk', { fase3: t / 26 }, { v: 3 }]]; } // løber hen over P'et
   const k = u(I.jump, I.land), [x0, y0] = at(112, 12), [x1, y1] = at(197, 160);
-  return [lerp(x0, x1, k), lerp(y0, y1, k * k) - 34 * Math.sin(k * Math.PI) * (1 - k * 0.5), k < 0.87 ? MOTION.flip({ vy: 1 }, { r: Math.PI * 2 * smooth(clamp(k * 1.15, 0, 1)) }) : MOTION.leap({ vy: 3 })]; // salto ned på plads
+  const flip = k < 0.87, r = Math.PI * 2 * smooth(clamp(k * 1.15, 0, 1));
+  return [lerp(x0, x1, k), lerp(y0, y1, k * k) - 34 * Math.sin(k * Math.PI) * (1 - k * 0.5), flip ? MOTION.flip({ vy: 1 }, { r }) : MOTION.leap({ vy: 3 }), flip ? ['flip', { vy: 1 }, { r }] : ['leap', { vy: -1 }]]; // salto ned på plads
 }
 function drawIntroMan(c, t, a) {
-  const [x, y, pose] = introMan(t);
-  c.globalAlpha = a; G.figure(c, { fig: 'anders', pose, x, y, dir: 1 }, { tint: '#fff', size: 0.62 }); c.globalAlpha = 1;
+  const [x, y, pose, tre] = introMan(t), p3 = F3.billede('anders', ...tre);
+  c.globalAlpha = a; G.figure(c, { fig: 'anders', pose, p3, x, y, dir: 1 }, { tint: '#fff', size: 0.62 }); c.globalAlpha = 1;
 }
 function drawIntro(c) {
   const t = sceneT, I = INTRO;

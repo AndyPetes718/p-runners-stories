@@ -110,7 +110,7 @@ function updatePlay() {
     saveGame();
     p.hp = Math.min(p.who.hp, p.hp + 50);
     G.audio.play('pickup');
-    G.fx('label', { x: k.x, y: k.y - 46, vy: -0.3, s: 'Checkpoint', c: '#6fe08a', life: 70 });
+    G.fx('wave', { x: k.x, y: k.y, r: 34, c: '#6fe08a', life: 26 }); // lampen skifter til grøn
   }
   const m = G.level.radio[0];
   if (m && p.x > m.x) { G.level.radio.shift(); if (pick === 0) { queue = []; radio = null; say([[m.who, m.s]]); } }
@@ -134,10 +134,12 @@ const MENUS = {
   } },
   credits: { x: 192, y: 188, mid: true, items: [['Tilbage', () => go('title')]], esc: () => go('title') },
   chars: { x: 22, y: 42, k: 1.3, t: { y: 36, step: 21.5 }, items: [...BIOS.map(([id]) => [LOOKS[id].name, () => {}]), ['Tilbage', () => go('title')]], esc: () => go('title') },
-  settings: { x: 100, y: 70, t: { y: 62, step: 23 }, get items() { return [['Musik', 'music'], ['Effekter', 'sfx'], ['Vibration', 'rumble'], ...(G.touch.on ? [] : [['Controller: ' + ['automatisk', 'PlayStation', 'Xbox'][G.settings.knapper || 0], nextPad]]), ...(canFull() ? [['Fuld skærm: ' + (document.fullscreenElement ? 'til' : 'fra'), toggleFull]] : []), ['Tilbage', () => go(back)]]; }, esc: () => go(back) },
+  // Vælges, når man starter et nyt spil. Kan altid skiftes under Indstillinger
+  grad: { x: 192, y: 52, step: 32, mid: true, k: 1.8, get items() { return [...GRADES.map((g, i) => [g.name, () => { G.audio.set('grad', i); newGame(); story('aabning', levelMusic); }]), ['Tilbage', () => go('select')]]; }, esc: () => go('select') },
+  settings: { x: 100, y: 60, t: { y: 60, step: 20 }, get items() { return [['Musik', 'music'], ['Effekter', 'sfx'], ['Vibration', 'rumble'], [gradNavn(), nextGrad], ...(G.touch.on ? [] : [['Controller: ' + ['automatisk', 'PlayStation', 'Xbox'][G.settings.knapper || 0], nextPad]]), ...(canFull() ? [['Fuld skærm: ' + (document.fullscreenElement ? 'til' : 'fra'), toggleFull]] : []), ['Tilbage', () => go(back)]]; }, esc: () => go(back) },
   controls: { x: 66, y: 189, mid: true, cols: 3, dx: 126, k: 1.3, t: { y: 192 }, get items() { return [['Tilbage', () => go(back)], [G.touch.on ? '' : padPage ? 'Vis tastatur' : 'Vis controller', () => { if (!G.touch.on) padPage = 1 - padPage; }], ['Angrebsliste', () => openMoves('controls')]]; }, esc: () => go(back) },
   pause: { x: 192, y: 84, mid: true, t: { y: 76, step: 27 }, items: [['Fortsæt', () => go('play')], ['Indstillinger', () => openSettings('pause')], ['Angrebsliste', () => openMoves('pause')], ['Prøv igen fra checkpoint', () => startLevel(checkpoint)], ['Til forsiden', () => go('title')]], esc: () => go('play') },
-  over: { x: 192, y: 110, mid: true, t: { y: 116, step: 34 }, items: [['Prøv igen', retry], ['Til forsiden', () => go('title')]], esc: () => go('title') },
+  over: { x: 192, y: 110, mid: true, t: { y: 112, step: 30 }, get items() { return [['Prøv igen', retry], [gradNavn(), nextGrad], ['Til forsiden', () => go('title')]]; }, esc: () => go('title') },
   win: { x: 192, y: 146, mid: true, items: [['Videre', () => story('efter', () => go('roll'))]], esc: () => story('efter', () => go('roll')) },
 };
 let padPage = 0; // 0: tastatur, 1: controller
@@ -191,8 +193,7 @@ function updateSelect() {
   if (P.pause || P.roll) return go('title');
   if (sceneT > 12 && (P.start || (P.jump && !P.up) || (m.click && over >= 0))) {
     G.audio.play('start');
-    newGame();
-    story('aabning', levelMusic);
+    go('grad'); sel = GRADES.indexOf(grad());
   }
 }
 
@@ -229,7 +230,6 @@ function drawHud(c) {
   const g = h.gun, step = Math.min(4, 92 / g.mag);
   for (let i = 0; i < g.mag; i++) box(c, i < p.ammo ? '#ffd36b' : '#343748', 34 + i * step, 37, step * 0.55, 4);
   if (p.reload) G.text(c, 'Lader', 88, 36.4, '#c5cce0', 0.8);
-  if (p.combo > 1) { G.text(c, p.combo + ' slag', 14, 52, '#fff', 1.7, 0, '#5a0f08'); }
   drawTalk(c);
   if (levelT < 170) {
     c.globalAlpha = Math.min(1, (170 - levelT) / 30);
@@ -397,9 +397,9 @@ function drawSelect(c) {
     if (G.pad.on) G.btn(c, 'Y', r.x + 7, r.y + 145.5);
     G.text(c, (G.pad.on || G.touch.on ? '' : 'Q: ') + h.special, r.x + (G.pad.on ? 20 : 7), r.y + 147, on ? '#ffd36b' : '#7a7f94', 0.85);
   });
-  if (G.pad.on) G.hints(c, [['A', pick ? 'Start uden historie' : 'Start med historie'], ['B', 'Tilbage']], G.W / 2, 197, 0.5);
-  else if (G.touch.on) G.text(c, 'Tryk på en figur for at starte', G.W / 2, 197, '#fff', 1.1, 0.5);
-  else G.text(c, pick ? 'Klik eller Enter: start uden historie' : 'Klik eller Enter: start med historie', G.W / 2, 197, '#fff', 1.1, 0.5);
+  if (G.pad.on) G.hints(c, [['A', pick ? 'Videre uden historie' : 'Videre med historie'], ['B', 'Tilbage']], G.W / 2, 197, 0.5);
+  else if (G.touch.on) G.text(c, 'Tryk på en figur for at vælge', G.W / 2, 197, '#fff', 1.1, 0.5);
+  else G.text(c, pick ? 'Klik eller Enter: videre uden historie' : 'Klik eller Enter: videre med historie', G.W / 2, 197, '#fff', 1.1, 0.5);
 }
 
 const CONTROLS = [
@@ -452,6 +452,14 @@ function drawScreen() {
   if (scene === 'controls') return drawControls(c);
   if (scene === 'chars') return drawChars(c);
   if (scene === 'moves') return drawMoves(c);
+  if (scene === 'grad') {
+    G.cover(c, 'bg-scene', 0, 0, G.W, G.H);
+    shade(c, 0.72);
+    G.text(c, 'Vælg sværhedsgrad', G.W / 2, 18, '#fff', 2.2, 0.5);
+    drawMenu(c, MENUS.grad);
+    GRADES.forEach((g, i) => G.text(c, g.text, G.W / 2, rowAt(MENUS.grad, i).y + 16, i === sel ? '#ffd36b' : '#a9afc4', 1, 0.5));
+    return;
+  }
   if (scene === 'settings') {
     G.cover(c, 'cover', 0, 0, G.W, G.H);
     shade(c, 0.78);

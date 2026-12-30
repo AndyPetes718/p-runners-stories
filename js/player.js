@@ -28,7 +28,7 @@ const setState = (p, s) => { p.state = s; p.t = 0; p.hitSet.clear(); };
 G.hurtPlayer = (dmg, fromX) => {
   const p = G.player;
   if (p.inv > 0 || ['dead', 'win', 'super'].includes(p.state)) return false;
-  p.hp -= dmg;
+  p.hp -= dmg * grad().skade;
   p.calm = 0; p.inv = 80; p.combo = 0; p.spin = 0;
   p.vx = (p.x < fromX ? -1 : 1) * 2.2; p.vy = -2.2;
   p.h = TALL; p.crouch = p.stay = p.sprint = false;
@@ -44,7 +44,7 @@ G.hitPlayer = (dmg, e, lv) => {
   const p = G.player;
   if ((lv === 'high' && p.crouch) || (lv === 'low' && !p.ground)) return false;
   if (p.block && Math.sign(e.x - p.x) === p.dir && !(p.block === 'low' ? lv === 'over' : lv === 'low')) {
-    p.hp = Math.max(1, p.hp - dmg * 0.15); p.vx = -p.dir * 1.8; p.blockHit = 12;
+    p.hp = Math.max(1, p.hp - dmg * 0.15 * grad().skade); p.vx = -p.dir * 1.8; p.blockHit = 12;
     G.audio.play('block'); G.stop = 2; G.rumble(80, 0.35); G.burst(p.x + p.dir * 9, p.y - (p.block === 'low' ? 18 : 32), 8, ['#fff', '#9db4dc'], 2.2, 12);
     return true;
   }
@@ -81,7 +81,6 @@ function melee(p, a) {
     if (e.hp <= 0 || p.hitSet.has(e) || !G.hits(b, G.box(e)) || (a.quiet && !e.held)) continue;
     p.hitSet.add(e);
     const sneak = e.unaware;
-    if (sneak) G.fx('label', { x: e.x, y: e.y - 54, vy: -0.4, s: 'Slået ud', c: '#6fe08a', life: 60 });
     if (!G.strike(e, sneak ? 99 : a.dmg, a.k[0] * p.dir, a.k[1], a.big || sneak, a.lv)) { G.stop = 2; G.rumble(60, 0.3); p.vx = -p.dir * 1.2; continue; }
     G.stop = a.big || sneak ? 4 : 2;
     if (a.big) { G.shake = Math.max(G.shake, 4); G.punch = 0.7; }
@@ -374,8 +373,7 @@ G.updatePlayer = p => {
 G.drawPlayer = (c, p) => {
   if (p.state === 'super') G.glow(c, p.x, p.y - 24, 60, p.look.color, 0.6);
   c.globalAlpha = p.inv > 9 && ['free', 'hurt'].includes(p.state) ? 0.75 + 0.25 * Math.sin(p.inv * 0.7) : 1; // kan ikke rammes lige nu
-  G.figure(c, p, { shadow: G.floorUnder(p.x, p.y) });
+  G.figure(c, p, { shadow: G.floorUnder(p.x, p.y), ...(p.hidden ? { tint: '#0a0d1c', ta: 0.5 } : {}) }); // mørk, når man er skjult
   c.globalAlpha = 1;
-  if (p.hidden) G.text(c, 'Skjult', p.x, p.y - 44, '#9fe3a8', 0.9, 0.5);
   if (p.reload) { box(c, INK, p.x - 11, p.y - 53, 22, 4); box(c, '#ffd56b', p.x - 10, p.y - 52, 20 * (1 - p.reload / p.who.gun.reload), 2); }
 };

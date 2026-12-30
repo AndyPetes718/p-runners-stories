@@ -6,7 +6,7 @@ Anders var organisationens bedste lejemorder, indtil chippen i hans nakke brænd
 1. **Græsplænen:** kæmp dig hen til bygning K14, og tag nøglen fra håndlangeren, der vogter døren.
 2. **Organisationen:** snig dig ind, overlev baghold, slå Pablo, og stop direktøren.
 
-Vagterne tager du undervejs. Håndlangeren, Pablo og direktøren er rigtige kampe: én lang runde med livsbjælker, kombinationer og en afslutning, når der står "Afslut ham!". Direktøren har tre liv: hans bjælke skal helt i bund tre gange.
+Vagterne tager du undervejs. Håndlangeren, Pablo og direktøren er rigtige kampe: én lang runde med livsbjælker, kombinationer og en afslutning, når der står "Afslut ham!". Direktøren har tre liv: hans bjælke skal helt i bund tre gange (to gange på Nemt).
 
 Ingen installation: dobbeltklik på `index.html`.
 
@@ -78,7 +78,12 @@ Den, der parerer, får turen. Alle slag, kombinationer og specialangreb står un
 Ctrl bruges ikke til at dukke sig, fordi Ctrl+W lukker fanen i browseren.
 Musik, effekter og vibration skrues op og ned under **Indstillinger**, også fra pausemenuen.
 Spillet gemmer selv ved hvert checkpoint, og **Fortsæt** på forsiden starter derfra.
+Der er fire sværhedsgrader: Nemt, Mellem, Svært og Legendarisk. Du vælger, når du starter et nyt spil, og kan skifte under **Indstillinger**, eller når du har tabt.
 Anders spilles med historie. Bob og Pablo spiller de samme baner uden cutscenes.
+
+## 3D-sandkasse
+
+`3d-sandkasse/index.html` er en lille grå 3D-bane, hvor man kan gå rundt med Anders. Den er kun til at prøve af og er ikke en del af spillet på nettet.
 
 ## Ret i spillet
 
@@ -86,6 +91,7 @@ Anders spilles med historie. Bob og Pablo spiller de samme baner uden cutscenes.
 | --- | --- |
 | `js/moves.js` | **Alle slag, spark og kombinationer:** skade, rækkevidde og højde. Her er også skærmen Angrebsliste |
 | `js/fight.js` | **Kampene:** liv, parade, livsbjælker, og hvor svære modstanderne er (`STYLES` og `POWER`) |
+| `js/grader.js` | **De fire sværhedsgrader** og alle deres tal |
 | `js/looks.js` | Navne og farver |
 | `js/story.js` | **Cutscenes, rulletekster (`ROLLTEXT`) og figurernes historie.** Hver linje er ét kameraskud med billede, replikker og beskæring. Kun spilleren skifter videre |
 | `js/level.js` | Begge baner (`LEVELS`), fjendernes placering og Martins beskeder |
@@ -98,6 +104,8 @@ Anders spilles med historie. Bob og Pablo spiller de samme baner uden cutscenes.
 | `js/frames.js` | Hvor hver genstand ligger på arkene. Rettes ikke i hånden |
 | `js/art.js` | Indlæsning af billeder, portrætter og baggrunde |
 | `js/rig.js` | Figurernes skelet: samler kropsdelene med bøjelige led og holder våbnet |
+| `js/figur3d.js` | 3D-figuren (Anders): vælger den rigtige optagede bevægelse og tegner ham. Virker 3D ikke, bruges den tegnede figur |
+| `js/krop3d.js`, `js/anders3d.js`, `js/bevaegelser3d.js` | Tegneren, modellen og de optagede bevægelser (skal ikke rettes i hånden) |
 | `js/anim.js` | **Bevægelser:** stillinger for hvert slag (`HIT`), fald og kast (`SEQ`), gang, løb og hop (`MOTION`). Spillet regner selv overgangene ud |
 | `js/effekter.js` | Mundingsild, gnister, hylstre, røg og dybden i forhindringerne |
 | `js/start.js`, `js/logo.js` | Opstarten med logoet, gemt spil og fuld skærm. Logoet er lavet ud fra jeres svg-filer |

@@ -3,7 +3,7 @@ class Agent {
   constructor(id, x, y, o) {
     Object.assign(this, {
       id, fig: id, look: LOOKS[id] || HENCH, x, y, w: 14, h: TALL, vx: 0, vy: 0, dir: Math.random() < 0.5 ? -1 : 1, home: x, stun: 0, flash: 0, zapped: 0,
-      t: Math.random() * 60 | 0, mode: 'walk', mt: 0, weight: 1, unaware: true, beat: Math.random() * 6, hp: 9, speed: 0.5, cool: 0, wits: 0.4, blows: ['1', '4', '3'],
+      t: Math.random() * 60 | 0, mode: 'walk', mt: 0, weight: 1, unaware: true, beat: Math.random() * 6, hp: 9, speed: 0.5, cool: 0, wits: 0.4, wind: 13, blows: ['1', '4', '3'],
     }, o);
     this.max = this.hp;
   }
@@ -41,9 +41,10 @@ class Agent {
     G.fx('fall', { x: this.x, y: this.y, vx: clamp(kx, -3, 3), vy2: -2.6, fig: this.fig, pose: this.pose, dir: -Math.sign(kx) || this.dir, life: 90 });
     G.burst(this.x - this.dir * 4, this.y - 40, 10, ['#4fc3ff', '#fff'], 2, 24); // chippen kortslutter
     G.audio.play('zap');
-    if (Math.random() < 0.3) G.pickups.push({ x: this.x, y: this.y - 10, vy: -2.5, t: 0 });
+    if (Math.random() < grad().kasse) G.pickups.push({ x: this.x, y: this.y - 10, vy: -2.5, t: 0 });
   }
   sees(p, range = 165) {
+    range *= grad().syn;
     const dx = p.x - this.x;
     if (this.unaware && p.hidden) return false;
     if (p.crouch && this.unaware) range *= 0.45;
@@ -61,7 +62,7 @@ class Agent {
     else if (this.mode === 'hit') this.swing(p);
     else if (this.mode === 'guard') { this.vx *= 0.7; this.dir = Math.sign(p.x - this.x) || this.dir; if (this.mt > 62) { this.set('walk'); this.cool = Math.min(this.cool, 10); } }
     else {
-      if (!this.unaware && this.ground && ['attack', 'dive'].includes(p.state) && p.t === 2 && Math.abs(p.x - this.x) < 58 && Math.abs(p.y - this.y) < 40 && Math.random() < this.wits) { this.low = Math.random() < (p.move && p.move.lv === 'low' ? 0.7 : 0.35); this.stops = 0; this.set('guard'); }
+      if (!this.unaware && this.ground && ['attack', 'dive'].includes(p.state) && p.t === 2 && Math.abs(p.x - this.x) < 58 && Math.abs(p.y - this.y) < 40 && Math.random() < this.wits * grad().klog) { this.low = Math.random() < (p.move && p.move.lv === 'low' ? 0.7 : 0.35); this.stops = 0; this.set('guard'); }
       else this.think(p);
     }
     this.vy = Math.min(this.vy + 0.24, 6);
@@ -70,7 +71,7 @@ class Agent {
     let n = 'idle', o = { t: this.t }; const ready = this.armed && !this.unaware && this.gunAt(), gun = BODY_OF[this.fig].gun;
     if (this.held > 0) n = 'held';
     else if (this.stun) { this.hitT++; n = this.zapped ? 'shocked' : this.gut ? 'gh' : 'hh'; o.t = this.hitT; o.blend = 3; }
-    else if (this.mode === 'hit') { n = 'hit'; o.m = this.m; o.t = this.mt < WIND ? this.mt / WIND * this.m.hit[0] * 0.55 : lerp(this.m.hit[0] * 0.55, this.m.hit[0], Math.min(1, (this.mt - WIND) / this.m.hit[0])) + Math.max(0, this.mt - WIND - this.m.hit[0]); }
+    else if (this.mode === 'hit') { n = 'hit'; o.m = this.m; o.t = this.mt < this.wind ? this.mt / this.wind * this.m.hit[0] * 0.55 : lerp(this.m.hit[0] * 0.55, this.m.hit[0], Math.min(1, (this.mt - this.wind) / this.m.hit[0])) + Math.max(0, this.mt - this.wind - this.m.hit[0]); }
     else if (this.mode === 'guard') n = this.low ? 'lowblock' : 'block';
     else if (!this.ground) n = 'jump';
     else if (ready) { n = 'aim'; o.gun = gun; o.a = this.aimAt = lerp(this.aimAt === undefined ? 0.9 : this.aimAt, ready[0], 0.16); o.v = v; }
@@ -96,14 +97,14 @@ class Agent {
   // Slag og spark efter samme regler som i kampene. Han løfter armen først, så du kan nå at reagere
   attack() { this.m = MV[this.blows[Math.random() * this.blows.length | 0]]; this.landed = false; this.set('hit'); }
   swing(p) {
-    const m = this.m, t = this.mt - WIND;
+    const m = this.m, t = this.mt - this.wind;
     this.vx = t > 0 && t <= m.hit[0] ? this.dir * 1.9 : this.vx * 0.7;
     if (whoosh(m, t)) G.audio.play('swing', this.x);
     if (t >= m.hit[0] && t <= m.hit[1] && !this.landed) {
       const b = { x: this.dir > 0 ? this.x + m.box[0] : this.x - m.box[0] - m.box[2], y: this.y + m.box[1], w: m.box[2], h: m.box[3] };
       if (G.hits(b, G.box(p)) && G.hitPlayer(7, this, m.lv)) this.landed = true;
     }
-    if (t > m.dur + 4) { this.set('walk'); this.cool = 55; }
+    if (t > m.dur + 4) { this.set('walk'); this.cool = 55 * grad().tid | 0; }
   }
   fire(ang, speed, dmg, quiet) {
     const [x, y] = G.muzzle(this);
@@ -131,7 +132,7 @@ class Agent {
     if (this.hp < this.max) { box(c, INK, this.x - 11, this.y - 52, 22, 3); box(c, '#ff5e57', this.x - 10, this.y - 51, 20 * Math.max(0, this.hp / this.max), 1); }
   }
 }
-const WIND = 13, GUN = 36; // hvor længe han løfter armen før et slag, og hvor højt våbnet holdes
+const GUN = 36; // hvor højt våbnet holdes
 
 // Vagt med pistol. pellets > 1 = haglgevær
 class Vagt extends Agent {
@@ -158,13 +159,13 @@ class Vagt extends Agent {
 
 // Skytte på taget: laseren følger dig, låser, og så falder skuddet
 class Skytte extends Agent {
-  constructor(id, x, y) { super(id, x, y, { fig: 'slagsbror', hp: 6, dir: -1, a: 0, wits: 0.2, armed: true }); }
+  constructor(id, x, y) { super(id, x, y, { fig: 'slagsbror', hp: 6, wait: 90, dir: -1, a: 0, wits: 0.2, armed: true }); }
   think(p) {
     this.vx = 0;
     const dx = p.x - this.x, d = Math.hypot(dx, p.y - this.y);
     if (d > 240 || p.state === 'dead') { this.set('walk'); return; }
     this.unaware = this.unaware && dx * this.dir < 0;
-    if (this.mode === 'walk') { if (!this.unaware) this.dir = Math.sign(dx) || 1; if (this.mt > 90 && !this.unaware) this.set('aim'); return; }
+    if (this.mode === 'walk') { if (!this.unaware) this.dir = Math.sign(dx) || 1; if (this.mt > this.wait && !this.unaware) this.set('aim'); return; }
     if (this.mt < 55) { this.dir = Math.sign(dx) || 1; this.a = clamp(Math.atan2(p.y - 22 - (this.y - GUN), Math.abs(dx)), -1.1, 1.1); }
     if (this.mt === 85) this.fire(this.a, 5, 10);
     if (this.mt > 105) this.set('walk');
@@ -190,6 +191,8 @@ class Slagsbror extends Agent {
 G.spawnEnemy = (type, x, y, opt) => {
   const e = type === 'kleppert' ? new Vagt(type, x, y, { hp: 18, w: 16, weight: 2.2, pellets: 3, aim: 60, wait: 110, speed: 0.35, wits: 0.45, blows: ['b1', 'f2', '4'] })
     : type === 'skytte' ? new Skytte(type, x, y) : type === 'slagsbror' ? new Slagsbror(type, x, y) : new Vagt(type, x, y);
+  const g = grad(); e.hp = e.max = e.hp * g.vagtHp;
+  for (const k of ['wind', 'aim', 'wait']) if (e[k]) e[k] = Math.round(e[k] * g.tid);
   if (opt === 'ryg') { e.post = e.dir = 1; e.t = Math.random() * 200 | 0; }
   G.enemies.push(e);
   return e;

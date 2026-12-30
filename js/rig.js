@@ -123,6 +123,7 @@ const drawBody = (c, id, P, gun, scale) => {
 };
 // Hvor løbet på våbnet er lige nu, i banens mål
 G.muzzle = e => {
+  if (e.haand3 && F3.vis(e.fig, e)) { const [name, g] = e.gun || ['pistol', 0], W = WEAPON[name], k = BODY_OF[e.fig].size, dx = (W.tip[0] - W.grip[0]) * W.k, dy = (W.tip[1] - W.grip[1]) * W.k; return [e.x + (e.haand3[0] + dx * Math.cos(g) - dy * Math.sin(g)) * k * e.dir, e.y + (-e.haand3[1] + dx * Math.sin(g) + dy * Math.cos(g)) * k]; }
   const K = solve(e.pose), [, a, q] = K.near, [name, g] = e.gun || ['pistol', 0], W = WEAPON[name], k = BODY_OF[e.fig].size, dx = (W.tip[0] - W.grip[0]) * W.k, dy = (W.tip[1] - W.grip[1]) * W.k;
   const x = q[0] + (q[0] - a[0]) * 0.11 + dx * Math.cos(g) - dy * Math.sin(g), y = q[1] + (q[1] - a[1]) * 0.11 + dx * Math.sin(g) + dy * Math.cos(g);
   return [e.x + x * k * e.dir, e.y + y * k];

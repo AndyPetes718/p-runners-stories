@@ -1,5 +1,5 @@
 // Musik (P-Runners Main Theme fra js/main-theme.js og Mission Theme fra js/theme.js) og lydeffekter: optagede skud og slag fra js/lyde.js, resten genereres live med Web Audio.
-G.settings = { music: 5, sfx: 6, rumble: 7, knapper: 0 }; // 0-10. knapper: 0 = find selv ud af det, 1 = PlayStation, 2 = Xbox
+G.settings = { music: 5, sfx: 6, rumble: 7, knapper: 0, grad: 1 }; // 0-10. grad: sværhedsgraden, se js/grader.js. knapper: 0 = find selv ud af det, 1 = PlayStation, 2 = Xbox
 try {
   const s = JSON.parse(localStorage.getItem('prunners-lyd') || '{}');
   if (s.level !== 2) delete s.music; // musikken er skruet kraftigt ned, så gamle indstillinger passer ikke
