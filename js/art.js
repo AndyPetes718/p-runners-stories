@@ -16,7 +16,7 @@ const INK = '#0b0a12';
 // ---------- Billeder fra assets ----------
 G.img = {};
 const PHOTO = /^(scener\/|cover$)/; // tegneseriebillederne er jpg, spillets egen grafik er webp
-G.load = n => { if (!G.img[n]) { G.img[n] = new Image(); if (n.startsWith('krop-')) G.img[n].onload = () => partsOf(n.slice(5)); G.img[n].src = `assets/${n}.${PHOTO.test(n) ? 'jpg' : 'webp'}`; } return G.img[n]; };
+G.load = n => { if (!G.img[n]) { G.img[n] = new Image(); if (n.startsWith('krop-')) G.img[n].onload = () => typeof partsOf === 'undefined' || partsOf(n.slice(5)); G.img[n].src = `assets/${n}.${PHOTO.test(n) ? 'jpg' : 'webp'}`; } return G.img[n]; };
 const FIRST = ['cover', 'portraetter', 'bg-plaene', 'bg-gaard', 'jord-graes', 'ting', 'natur', 'krop-anders', 'krop-vagt', 'krop-slagsbror', 'vaaben']; // hentes, før spillet starter
 FIRST.forEach(G.load);
 const ready = i => i && i.complete && i.naturalWidth > 0;
