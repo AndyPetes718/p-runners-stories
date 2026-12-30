@@ -127,10 +127,11 @@ function updatePlay() {
 }
 
 // ---------- Menuer: mus, tastatur og controller ----------
+const openSandbox = () => { location.href = '3d-sandkasse/index.html'; }; // en side for sig selv. Den kommer tilbage med #menu
 const MENUS = {
-  title: { x: 30, y: 111, k: 1.5, get step() { return readSave() ? 14.9 : 16.6; }, t: { x: 24, y: 112, step: 26, cols: 2, dx: 100 }, get items() {
+  title: { x: 30, y: 106, k: 1.5, get step() { return readSave() ? 13.6 : 15.4; }, t: { x: 24, y: 112, step: 26, cols: 2, dx: 100 }, get items() {
     return [...(readSave() ? [['Fortsæt', continueGame], ['Nyt spil', () => go('select')]] : [['Start spillet', () => go('select')]]),
-      ['Figurer', () => go('chars')], ['Styring', () => { padPage = G.pad.on ? 1 : 0; back = 'title'; go('controls'); }], ['Indstillinger', () => openSettings('title')], ['Rulletekster', () => go('roll')], ['Om spillet', () => go('credits')]];
+      ['3D-sandbox', openSandbox], ['Figurer', () => go('chars')], ['Styring', () => { padPage = G.pad.on ? 1 : 0; back = 'title'; go('controls'); }], ['Indstillinger', () => openSettings('title')], ['Rulletekster', () => go('roll')], ['Om spillet', () => go('credits')]];
   } },
   credits: { x: 192, y: 188, mid: true, items: [['Tilbage', () => go('title')]], esc: () => go('title') },
   chars: { x: 22, y: 42, k: 1.3, t: { y: 36, step: 21.5 }, items: [...BIOS.map(([id]) => [LOOKS[id].name, () => {}]), ['Tilbage', () => go('title')]], esc: () => go('title') },
@@ -317,7 +318,7 @@ function drawTitle(c) {
   c.restore();
   drawMenu(c, MENUS.title);
   const s = sel === 0 && readSave();
-  if (s) G.text(c, LOOKS[s.who].name + ', del ' + (s.lv + 1), G.touch.on ? 24 : 30 + G.textW('Fortsæt', 1.5) + 15, G.touch.on ? 126 : 113, '#ffd36b', G.touch.on ? 0.8 : 0.95);
+  if (s) G.text(c, LOOKS[s.who].name + ', del ' + (s.lv + 1), G.touch.on ? 24 : 30 + G.textW('Fortsæt', 1.5) + 15, G.touch.on ? 126 : 108, '#ffd36b', G.touch.on ? 0.8 : 0.95);
   if (fromIntro) { const k = 1 - sceneT / 26; if (k > 0) { c.globalAlpha = k; box(c, INK, 0, 0, G.W, G.H); c.globalAlpha = 1; } else fromIntro = false; }
   if (G.pad.on && !G.audio.running) G.text(c, 'Ingen lyd? Klik én gang med musen', G.W / 2, 206, '#ffd36b', 0.9, 0.5);
 }

@@ -81,9 +81,9 @@ Spillet gemmer selv ved hvert checkpoint, og **Fortsæt** på forsiden starter d
 Der er fire sværhedsgrader: Nemt, Mellem, Svært og Legendarisk. Du vælger, når du starter et nyt spil, og kan skifte under **Indstillinger**, eller når du har tabt.
 Anders spilles med historie. Bob og Pablo spiller de samme baner uden cutscenes.
 
-## 3D-sandkasse
+## 3D-sandbox
 
-`3d-sandkasse/index.html` er en lille grå 3D-bane, hvor man kan gå rundt med Anders. Den er kun til at prøve af og er ikke en del af spillet på nettet.
+**3D-sandbox** på forsiden er en lille grå 3D-bane, hvor man kan gå frit rundt med Anders. Den ligger i `3d-sandkasse` og virker med tastatur og mus, controller og på mobil.
 
 ## Ret i spillet
 

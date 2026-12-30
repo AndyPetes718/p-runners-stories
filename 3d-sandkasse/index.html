@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>P-Runners Stories: 3D-sandbox</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="../assets/logo.svg" type="image/svg+xml">
+<style>
+  html, body { margin: 0; height: 100%; background: #b9bcc2; color: #fff; font: 700 15px "Trebuchet MS", "Segoe UI", sans-serif; overflow: hidden; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  #hjaelp { position: fixed; left: 18px; bottom: 18px; display: grid; grid-template-columns: auto auto; gap: 5px 16px; padding: 14px 18px; background: #14161ee0; border-radius: 6px; pointer-events: none; }
+  #hjaelp b { color: #ffd36b; }
+  #start { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; font-size: 26px; background: #14161e99; pointer-events: none; }
+  #start small { font-size: 16px; margin-top: 8px; }
+  #hjem { position: fixed; z-index: 3; right: calc(18px + env(safe-area-inset-right)); top: 18px; padding: 12px 18px; min-height: 44px; box-sizing: border-box; color: #fff; background: #14161ee0; border-radius: 6px; text-decoration: none; }
+  #hjem:hover { background: #c5283a; } #hjem:focus-visible { outline: 3px solid #ffd36b; }
+  #finger { display: none; position: fixed; inset: 0; z-index: 2; pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .finger #finger { display: block; } .finger #hjaelp { display: none; }
+  #pind { position: absolute; left: calc(96px + env(safe-area-inset-left)); top: calc(100% - 96px); width: 112px; height: 112px; margin: -56px; border-radius: 50%; border: 2px solid #ffffff90; background: #14161e50; box-sizing: border-box; }
+  #pind i { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px; border-radius: 50%; background: #ffffffb0; }
+  #finger b { position: absolute; width: 72px; height: 72px; display: grid; place-content: center; border-radius: 50%; background: var(--c); border: 2px solid #ffffff90; box-sizing: border-box; pointer-events: auto; touch-action: none; }
+  #finger b.on { filter: brightness(1.35); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="hjaelp"></div>
+<div id="start">Henter Anders</div>
+<a id="hjem" href="../index.html#menu">Til forsiden</a>
+<div id="finger"><div id="pind"><i></i></div><b data-gor="hop" style="right:calc(18px + env(safe-area-inset-right));bottom:18px;--c:#3f8230">Hop</b><b data-gor="slag" style="right:calc(102px + env(safe-area-inset-right));bottom:18px;--c:#b82833">Slå</b><b data-gor="spark" style="right:calc(18px + env(safe-area-inset-right));bottom:102px;--c:#2264a8">Spark</b><b data-gor="duk" style="right:calc(102px + env(safe-area-inset-right));bottom:102px;--c:#4d5368">Duk</b></div>
+<script src="../js/anders3d.js"></script>
+<script src="../js/bevaegelser3d.js"></script>
+<script src="../js/krop3d.js"></script>
+<script src="grundlag.js"></script>
+<script src="../js/figur3d.js"></script>
+<script src="verden.js"></script>
+<script src="sandkasse.js"></script>
+<script src="finger.js"></script>
+</body>
+</html>

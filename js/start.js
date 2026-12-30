@@ -49,7 +49,7 @@ function drawStories(c, x, y, w, k = 1) {
 function updateBoot() {
   const part = loadedPart(), done = shown >= 1;
   shown = Math.min(part, shown + 0.018);
-  if (pressedAny() && done) { G.audio.play('start'); go('intro'); }
+  if (pressedAny() && done) { G.audio.play('start'); go(location.hash === '#menu' ? 'title' : 'intro'); } // tilbage fra 3D-sandbox: lige til forsiden
 }
 function drawBoot(c) {
   box(c, INK, 0, 0, G.W, G.H);
